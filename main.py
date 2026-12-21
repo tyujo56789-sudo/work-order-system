@@ -1,0 +1,353 @@
+import io
+import os
+import shutil
+from datetime import datetime, timezone
+from typing import Optional
+import openpyxl
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy import create_engine, func
+from sqlalchemy.orm import sessionmaker, Session
+
+import models
+
+# 優先讀取雲端環境變數 DATABASE_URL，若在自己電腦跑則使用本地 SQLite
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test_work_order.db")
+
+# 修正部分雲端平台 (如 Render/Heroku) 給的 postgres:// 開頭字串
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
+
+
+engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+models.Base.metadata.create_all(bind=engine)
+
+UPLOAD_DIR = "uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+def init_default_data():
+    db = SessionLocal()
+    if db.query(models.User).count() == 0:
+        db.add_all([
+            models.User(employee_code="EMP001", name="林雅婷", department="業務部", role=models.UserRole.USER),
+            models.User(employee_code="EMP002", name="陳志明", department="總務部", role=models.UserRole.STAFF),
+            models.User(employee_code="EMP003", name="張家豪", department="製造部", role=models.UserRole.USER),
+            models.User(employee_code="EMP004", name="王美玲", department="管理部", role=models.UserRole.ADMIN),
+        ])
+        db.commit()
+    db.close()
+
+init_default_data()
+
+app = FastAPI(title="總務報工系統 API", version="2.7.0")
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+@app.get("/", include_in_schema=False)
+def read_index():
+    return FileResponse("index.html", media_type="text/html; charset=utf-8")
+
+@app.get("/app.js", include_in_schema=False)
+def read_js():
+    return FileResponse("app.js", media_type="application/javascript; charset=utf-8")
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+# ==========================================
+# Pydantic 資料結構
+# ==========================================
+class UserCreate(BaseModel):
+    employee_code: str
+    name: str
+    department: str
+    role: models.UserRole = models.UserRole.USER
+
+class UserUpdate(BaseModel):
+    name: str
+    department: str
+    role: models.UserRole
+
+class OrderCreate(BaseModel):
+    requester_emp_code: str
+    requester_name: Optional[str] = None
+    department: Optional[str] = None
+    machine_name: str
+    site_area: str
+    category: str
+    condition_status: str
+    priority: models.OrderPriority = models.OrderPriority.MEDIUM
+
+class OrderAssign(BaseModel):
+    assignee_id: int
+
+class WorkLogStart(BaseModel):
+    worker_id: int
+    action_note: str = "開始現場處理"
+
+class WorkLogEnd(BaseModel):
+    action_note: str
+    mark_order_done: bool = False
+
+def generate_order_number(db: Session) -> str:
+    today_str = datetime.now().strftime("%Y%m%d")
+    prefix = f"WO-{today_str}-"
+    count = db.query(func.count(models.WorkOrder.id)).filter(
+        models.WorkOrder.order_number.like(f"{prefix}%")
+    ).scalar()
+    return f"{prefix}{str(count + 1).zfill(4)}"
+
+def save_uploaded_image(file: UploadFile, prefix: str) -> str:
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
+        raise HTTPException(status_code=400, detail="僅支援上傳 jpg, jpeg, png, webp, gif 圖片格式")
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    safe_filename = f"{prefix}_{timestamp}{ext}"
+    file_path = os.path.join(UPLOAD_DIR, safe_filename)
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    return f"/uploads/{safe_filename}"
+
+# ==========================================
+# 1. 員工名冊管理 & 三欄式 Excel 匯入 API
+# ==========================================
+@app.get("/api/users")
+def list_users(db: Session = Depends(get_db)):
+    return db.query(models.User).order_by(models.User.employee_code.asc()).all()
+
+@app.post("/api/users")
+def create_user(user_in: UserCreate, db: Session = Depends(get_db)):
+    code = user_in.employee_code.strip().upper()
+    if db.query(models.User).filter(func.upper(models.User.employee_code) == code).first():
+        raise HTTPException(status_code=400, detail="此員工編號已存在")
+    new_user = models.User(
+        employee_code=code,
+        name=user_in.name.strip(),
+        department=user_in.department.strip(),
+        role=user_in.role
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
+
+@app.put("/api/users/{user_id}")
+def update_user(user_id: int, user_in: UserUpdate, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="找不到該員工")
+    user.name = user_in.name.strip()
+    user.department = user_in.department.strip()
+    user.role = user_in.role
+    db.commit()
+    db.refresh(user)
+    return user
+
+@app.delete("/api/users/{user_id}")
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="找不到該員工")
+    db.delete(user)
+    db.commit()
+    return {"message": "已刪除"}
+
+@app.get("/api/users/by-code/{emp_code}")
+def get_user_by_code(emp_code: str, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(func.upper(models.User.employee_code) == emp_code.strip().upper()).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="查無此員工編號")
+    return user
+
+@app.get("/api/users/template/excel")
+def download_user_template():
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "員工名單"
+    ws.append(["員編", "姓名", "部門"])
+    ws.append(["EMP005", "黃志偉", "製造部"])
+    ws.append(["EMP006", "蔡佳蓉", "總務部"])
+    ws.append(["EMP007", "劉建宏", "管理部"])
+
+    stream = io.BytesIO()
+    wb.save(stream)
+    stream.seek(0)
+    headers = {"Content-Disposition": "attachment; filename=employee_template.xlsx"}
+    return StreamingResponse(
+        stream,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=headers
+    )
+
+@app.post("/api/users/import-excel")
+async def import_users_excel(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    try:
+        if not file.filename.lower().endswith((".xlsx", ".xlsm")):
+            raise HTTPException(status_code=400, detail="請上傳 .xlsx 格式的 Excel 檔案")
+
+        contents = await file.read()
+        wb = openpyxl.load_workbook(io.BytesIO(contents), data_only=True)
+        ws = wb.active
+
+        added_count = 0
+        updated_count = 0
+
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if not row or row[0] is None or row[1] is None:
+                continue
+
+            raw_code = row[0]
+            if isinstance(raw_code, float) and raw_code.is_integer():
+                emp_code = str(int(raw_code))
+            else:
+                emp_code = str(raw_code).strip().upper()
+
+            name = str(row[1]).strip()
+            if not emp_code or not name:
+                continue
+
+            dept = str(row[2]).strip() if len(row) > 2 and row[2] is not None else "未分類"
+
+            existing = db.query(models.User).filter(func.upper(models.User.employee_code) == emp_code).first()
+            if existing:
+                existing.name = name
+                existing.department = dept
+                updated_count += 1
+            else:
+                db.add(models.User(
+                    employee_code=emp_code,
+                    name=name,
+                    department=dept,
+                    role=models.UserRole.USER
+                ))
+                added_count += 1
+
+        db.commit()
+        return {
+            "message": f"Excel 匯入完成！新增 {added_count} 筆，更新 {updated_count} 筆。",
+            "added": added_count,
+            "updated": updated_count
+        }
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"伺服器讀取 Excel 發生錯誤：{str(e)}")
+
+# ==========================================
+# 2. 工單與照片上傳 API
+# ==========================================
+@app.post("/api/orders")
+def create_work_order(order_in: OrderCreate, db: Session = Depends(get_db)):
+    emp_code = order_in.requester_emp_code.strip().upper()
+    user = db.query(models.User).filter(func.upper(models.User.employee_code) == emp_code).first()
+
+    if user:
+        final_name = user.name
+        final_dept = order_in.department.strip() if order_in.department else user.department
+    else:
+        if not order_in.requester_name or not order_in.department:
+            raise HTTPException(status_code=400, detail="查無此員編，請提供申請人姓名與單位")
+        final_name = order_in.requester_name.strip()
+        final_dept = order_in.department.strip()
+
+    new_order = models.WorkOrder(
+        order_number=generate_order_number(db),
+        requester_emp_code=emp_code,
+        requester_name=final_name,
+        department=final_dept,
+        machine_name=order_in.machine_name.strip(),
+        site_area=order_in.site_area.strip(),
+        category=order_in.category.strip(),
+        condition_status=order_in.condition_status.strip(),
+        priority=order_in.priority
+    )
+    db.add(new_order)
+    db.commit()
+    db.refresh(new_order)
+    return new_order
+
+@app.post("/api/orders/{order_id}/upload-before")
+def upload_before_photo(order_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_BEFORE")
+    order.before_photo_url = photo_url
+    db.commit()
+    return {"message": "報修照片上傳成功", "before_photo_url": photo_url}
+
+@app.post("/api/orders/{order_id}/upload-after")
+def upload_after_photo(order_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_AFTER")
+    order.after_photo_url = photo_url
+    db.commit()
+    return {"message": "完工照片上傳成功", "after_photo_url": photo_url}
+
+@app.get("/api/orders")
+def list_work_orders(db: Session = Depends(get_db)):
+    return db.query(models.WorkOrder).order_by(models.WorkOrder.created_at.desc()).all()
+
+@app.patch("/api/orders/{order_id}/assign")
+def assign_work_order(order_id: int, assign_in: OrderAssign, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    order.assignee_id = assign_in.assignee_id
+    order.status = models.OrderStatus.IN_PROGRESS
+    db.commit()
+    return order
+
+@app.post("/api/orders/{order_id}/logs/start")
+def start_work_log(order_id: int, log_in: WorkLogStart, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    active_log = db.query(models.WorkLog).filter(
+        models.WorkLog.work_order_id == order_id,
+        models.WorkLog.worker_id == log_in.worker_id,
+        models.WorkLog.end_time.is_(None)
+    ).first()
+    if active_log:
+        raise HTTPException(status_code=400, detail="已有進行中的計時紀錄，請先結束")
+    new_log = models.WorkLog(
+        work_order_id=order_id,
+        worker_id=log_in.worker_id,
+        start_time=datetime.now(timezone.utc),
+        action_note=log_in.action_note
+    )
+    order.status = models.OrderStatus.IN_PROGRESS
+    db.add(new_log)
+    db.commit()
+    db.refresh(new_log)
+    return new_log
+
+@app.post("/api/logs/{log_id}/end")
+def end_work_log(log_id: int, end_in: WorkLogEnd, db: Session = Depends(get_db)):
+    log = db.query(models.WorkLog).filter(models.WorkLog.id == log_id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="找不到該報工紀錄")
+    if log.end_time is not None:
+        raise HTTPException(status_code=400, detail="該筆報工已經結束")
+    now = datetime.now(timezone.utc)
+    log.end_time = now
+    diff_seconds = (now - log.start_time).total_seconds()
+    log.duration_minutes = max(1, round(diff_seconds / 60))
+    log.action_note = end_in.action_note
+    if end_in.mark_order_done:
+        log.work_order.status = models.OrderStatus.DONE
+        log.work_order.completed_at = now
+    db.commit()
+    return log
