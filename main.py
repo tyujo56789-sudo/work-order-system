@@ -358,3 +358,9 @@ def upload_after_photo(order_id: int, file: UploadFile = File(...), db: Session 
         log.work_order.completed_at = now
         db.commit()
         return log
+
+    @app.get("/api/orders")
+    def list_work_orders(db: Session = Depends(get_db)):
+        return db.query(models.WorkOrder).order_by(
+            models.WorkOrder.created_at.desc()
+        ).all()
