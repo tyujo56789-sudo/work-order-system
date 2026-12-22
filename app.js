@@ -210,7 +210,8 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
 async function loadOrders() {
     const list = document.getElementById('orderList');
     try {
-        const res = await fetch('/api/orders');
+        // 加上時間戳記與 no-store，強制每次都從資料庫抓取最新報修單
+        const res = await fetch('/api/orders?t=' + new Date().getTime(), { cache: 'no-store' });
         if (!res.ok) {
             list.innerHTML = '<p style="color:#dc2626;">讀取工單失敗（狀態碼：' + res.status + '）</p>';
             return;
@@ -225,16 +226,16 @@ async function loadOrders() {
             const afterHtml = o.after_photo_url ? '<a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a>' : '';
             return '<div class="card">' +
                 '<div class="card-top">' +
-                    '<b>' + o.order_number + ' ｜ [' + o.category + '] ' + o.machine_name + '</b>' +
-                    '<span class="badge badge-' + o.status + '">' + (stMap[o.status] || o.status) + '</span>' +
+                    '<b>' + (o.order_number || '') + ' ｜ [' + (o.category || '') + '] ' + (o.machine_name || '') + '</b>' +
+                    '<span class="badge badge-' + (o.status || 'PENDING') + '">' + (stMap[o.status] || o.status || '待派工') + '</span>' +
                 '</div>' +
                 '<div class="info-box">' +
-                    '<div>👤 申請：' + o.requester_name + ' (' + o.requester_emp_code + ')</div>' +
-                    '<div>🏢 單位：' + o.department + '</div>' +
-                    '<div>🗺️ 廠域：' + o.site_area + '</div>' +
-                    '<div>⚙️ 設備：' + o.machine_name + '</div>' +
+                    '<div>👤 申請：' + (o.requester_name || '') + ' (' + (o.requester_emp_code || '') + ')</div>' +
+                    '<div>🏢 單位：' + (o.department || '') + '</div>' +
+                    '<div>🗺️ 廠域：' + (o.site_area || '') + '</div>' +
+                    '<div>⚙️ 設備：' + (o.machine_name || '') + '</div>' +
                 '</div>' +
-                '<div style="font-size:13px;">⚠️ 狀況：' + o.condition_status + '</div>' +
+                '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
                 '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
                 '<div class="actions">' +
                     '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">👷 派工</button>' +
@@ -248,6 +249,7 @@ async function loadOrders() {
         list.innerHTML = '<p style="color:#dc2626;">載入清單發生錯誤：' + err.message + '</p>';
     }
 }
+
 
 
 document.getElementById('orderForm').addEventListener('submit', async function(e) {
