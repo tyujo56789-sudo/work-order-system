@@ -207,66 +207,94 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
     }
 });
 
+// 產生單張工單卡片 HTML 的共用函式
+function renderOrderCard(o) {
+    const beforeHtml = o.before_photo_url ? '<div><div style="font-size:11px; color:#64748b;">報修前：</div><a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a></div>' : '';
+    const afterHtml = o.after_photo_url ? '<div><div style="font-size:11px; color:#15803d;">完工後：</div><a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a></div>' : '';
+
+    let completedHtml = '';
+    if (o.completed_at) {
+        const str = String(o.completed_at);
+        const hasTz = str.endsWith('Z') || str.indexOf('+') !== -1;
+        const dt = new Date(hasTz ? str : str + 'Z');
+        const twTime = isNaN(dt.getTime()) ? str : dt.toLocaleString('zh-TW', {
+            timeZone: 'Asia/Taipei',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+        completedHtml = '<div style="margin-top:6px; font-size:13px; color:#15803d; font-weight:bold;">✅ 完工時間：' + twTime + '</div>';
+    }
+
+    const doneBtn = (o.status !== 'DONE')
+        ? '<button class="btn-sm" style="background:#e11d48;" onclick="endW(' + o.id + ')">⏹️ 結束/完工</button>'
+        : '';
+    const photoBtn = '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>';
+
+    return '<div class="card done-card-item">' +
+        '<div class="card-top">' +
+            '<b>' + (o.order_number || '') + ' ｜ [' + (o.category || '') + '] ' + (o.machine_name || '') + '</b>' +
+            '<span class="badge badge-' + (o.status || 'PENDING') + '">' + (stMap[o.status] || o.status || '待派工') + '</span>' +
+        '</div>' +
+        '<div class="info-box">' +
+            '<div>👤 申請：' + (o.requester_name || '') + ' (' + (o.requester_emp_code || '') + ')</div>' +
+            '<div>🏢 單位：' + (o.department || '') + '</div>' +
+            '<div>🗺️ 廠域：' + (o.site_area || '') + '</div>' +
+            '<div>⚙️ 設備：' + (o.machine_name || '') + '</div>' +
+        '</div>' +
+        '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
+        completedHtml +
+        '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
+        '<div class="actions">' + doneBtn + photoBtn + '</div>' +
+    '</div>';
+}
+
 async function loadOrders() {
-    const list = document.getElementById('orderList');
+    const activeList = document.getElementById('orderList');
+    const doneList = document.getElementById('doneOrderList');
     try {
         const res = await fetch('/api/orders?t=' + new Date().getTime(), { cache: 'no-store' });
         if (!res.ok) {
-            list.innerHTML = '<p style="color:#dc2626;">讀取工單失敗（狀態碼：' + res.status + '）</p>';
+            activeList.innerHTML = '<p style="color:#dc2626;">讀取工單失敗（狀態碼：' + res.status + '）</p>';
             return;
         }
         const orders = await res.json();
-        if (!orders || orders.length === 0) {
-            list.innerHTML = '<p style="color:#64748b;">目前尚無報修單</p>';
-            return;
+
+        // 依據狀態自動分成「未完工」與「已完工」兩組
+        const activeOrders = orders.filter(function(o) { return o.status !== 'DONE'; });
+        const doneOrders = orders.filter(function(o) { return o.status === 'DONE'; });
+
+        activeList.innerHTML = activeOrders.length
+            ? activeOrders.map(renderOrderCard).join('')
+            : '<p style="color:#64748b;">🎉 目前無待處理的報修單</p>';
+
+        doneList.innerHTML = doneOrders.length
+            ? doneOrders.map(renderOrderCard).join('')
+            : '<p style="color:#64748b;">尚無已完工紀錄</p>';
+
+        // 若搜尋框有文字，重新套用過濾
+        const searchBox = document.getElementById('done_search');
+        if (searchBox && searchBox.value) {
+            filterDoneOrders(searchBox.value);
         }
-        list.innerHTML = orders.map(function(o) {
-            const beforeHtml = o.before_photo_url ? '<div><div style="font-size:11px; color:#64748b;">報修前：</div><a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a></div>' : '';
-            const afterHtml = o.after_photo_url ? '<div><div style="font-size:11px; color:#15803d;">完工後：</div><a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a></div>' : '';
-
-            let completedHtml = '';
-            if (o.completed_at) {
-                const str = String(o.completed_at);
-                const hasTz = str.endsWith('Z') || str.indexOf('+') !== -1;
-                const dt = new Date(hasTz ? str : str + 'Z');
-                const twTime = isNaN(dt.getTime()) ? str : dt.toLocaleString('zh-TW', {
-                    timeZone: 'Asia/Taipei',
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false
-                });
-                completedHtml = '<div style="margin-top:6px; font-size:13px; color:#15803d; font-weight:bold;">✅ 完工時間：' + twTime + '</div>';
-            }
-
-            const doneBtn = (o.status !== 'DONE')
-                ? '<button class="btn-sm" style="background:#e11d48;" onclick="endW(' + o.id + ')">⏹️ 結束/完工</button>'
-                : '';
-            const photoBtn = '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>';
-
-            return '<div class="card">' +
-                '<div class="card-top">' +
-                    '<b>' + (o.order_number || '') + ' ｜ [' + (o.category || '') + '] ' + (o.machine_name || '') + '</b>' +
-                    '<span class="badge badge-' + (o.status || 'PENDING') + '">' + (stMap[o.status] || o.status || '待派工') + '</span>' +
-                '</div>' +
-                '<div class="info-box">' +
-                    '<div>👤 申請：' + (o.requester_name || '') + ' (' + (o.requester_emp_code || '') + ')</div>' +
-                    '<div>🏢 單位：' + (o.department || '') + '</div>' +
-                    '<div>🗺️ 廠域：' + (o.site_area || '') + '</div>' +
-                    '<div>⚙️ 設備：' + (o.machine_name || '') + '</div>' +
-                '</div>' +
-                '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
-                completedHtml +
-                '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
-                '<div class="actions">' + doneBtn + photoBtn + '</div>' +
-            '</div>';
-        }).join('');
     } catch (err) {
-        list.innerHTML = '<p style="color:#dc2626;">載入清單發生錯誤：' + err.message + '</p>';
+        activeList.innerHTML = '<p style="color:#dc2626;">載入清單發生錯誤：' + err.message + '</p>';
     }
 }
+
+// 即時搜尋已完工紀錄
+function filterDoneOrders(keyword) {
+    const kw = keyword.trim().toLowerCase();
+    const cards = document.querySelectorAll('#doneOrderList .done-card-item');
+    cards.forEach(function(card) {
+        const text = card.innerText.toLowerCase();
+        card.style.display = text.includes(kw) ? 'block' : 'none';
+    });
+}
+
 
 
 
