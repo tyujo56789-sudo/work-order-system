@@ -205,7 +205,7 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
     }
 });
 
-aasync function loadOrders() {
+async function loadOrders() {
     const res = await fetch('/api/orders');
     const orders = await res.json();
     const list = document.getElementById('orderList');
@@ -222,32 +222,36 @@ aasync function loadOrders() {
                 '<span class="badge badge-' + o.status + '">' + (stMap[o.status] || o.status) + '</span>' +
             '</div>' +
             '<div class="info-box">' +
-                '<div>👤 申請：' + o.requester_name + ' (' + o.requester_emp_code + ')</div>' +
-                '<div>🏢 單位：' + o.department + '</div>' +
-                '<div>🗺️ 廠域：' + o.site_area + '</div>' +
-                '<div>⚙️ 設備：' + o.machine_name + '</div>' +
+                '<div>申請：' + o.requester_name + ' (' + o.requester_emp_code + ')</div>' +
+                '<div>單位：' + o.department + '</div>' +
+                '<div>廠域：' + o.site_area + '</div>' +
+                '<div>設備：' + o.machine_name + '</div>' +
             '</div>' +
-            '<div style="font-size:13px;">⚠️ 狀況：' + o.condition_status + '</div>' +
+            '<div style="font-size:13px;">狀況：' + o.condition_status + '</div>' +
             '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
             '<div class="actions">' +
-                '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">👷 派工</button>' +
-                '<button class="btn-sm" style="background:#059669;" onclick="startW(' + o.id + ')">▶️ 開始計時</button>' +
-                '<button class="btn-sm" style="background:#e11d48;" onclick="endW()">⏹️ 結束/完工</button>' +
-                '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>' +
+                '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">派工</button>' +
+                '<button class="btn-sm" style="background:#059669;" onclick="startW(' + o.id + ')">開始計時</button>' +
+                '<button class="btn-sm" style="background:#e11d48;" onclick="endW()">結束/完工</button>' +
+                '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">上傳完工照</button>' +
             '</div>' +
         '</div>';
     }).join('');
 }
 
 document.getElementById('orderForm').addEventListener('submit', async function(e) {
-e.preventDefault();
+    e.preventDefault();
     const categoryVal = document.getElementById('category').value;
-    let finalMachineName = categoryVal; // 若為水電/空調/庶務，預設直接帶入分類名稱
+    let finalMachineName = categoryVal;
 
     if (categoryVal === "生產機台") {
-        const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(function(cb) { return cb.value; });
+        const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(function(cb) {
+            return cb.value;
+        });
         const otherMachine = document.getElementById('other_machine').value.trim();
-        if (otherMachine) checkedMachines.push(otherMachine);
+        if (otherMachine) {
+            checkedMachines.push(otherMachine);
+        }
 
         if (checkedMachines.length === 0) {
             alert('請至少勾選一項報修機台，或在補充欄填寫名稱！');
@@ -256,96 +260,110 @@ e.preventDefault();
         finalMachineName = checkedMachines.join('、');
     }
 
-const res = await fetch('/api/orders', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({
-requester_emp_code: document.getElementById('emp_code').value,
-requester_name: document.getElementById('emp_name').value,
-department: document.getElementById('department').value,
-site_area: document.getElementById('site_area').value,
-    machine_name: finalMachineName,
+    const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            requester_emp_code: document.getElementById('emp_code').value,
+            requester_name: document.getElementById('emp_name').value,
+            department: document.getElementById('department').value,
+            site_area: document.getElementById('site_area').value,
+            machine_name: finalMachineName,
+            category: categoryVal,
+            condition_status: document.getElementById('condition_status').value
+        })
+    });
 
-category: document.getElementById('category').value,
-condition_status: document.getElementById('condition_status').value
-})
+    if (res.ok) {
+        const created = await res.json();
+        const f = document.getElementById('before_photo').files.item(0);
+        if (f) {
+            const fd = new FormData();
+            fd.append('file', f);
+            await fetch('/api/orders/' + created.id + '/upload-before', {
+                method: 'POST',
+                body: fd
+            });
+        }
+        alert('報修單送出成功！');
+        e.target.reset();
+        document.getElementById('machine_box').style.display = 'none';
+        loadOrders();
+    } else {
+        const err = await res.json();
+        alert('送出失敗：' + (err.detail || '請檢查欄位'));
+    }
 });
-if (res.ok) {
-const created = await res.json();
-const f = document.getElementById('before_photo').files.item(0);
-if (f) {
-const fd = new FormData();
-fd.append('file', f);
-await fetch('/api/orders/' + created.id + '/upload-before', { method: 'POST', body: fd });
-}
-alert('報修單送出成功！');
-e.target.reset();
-document.getElementById('machine_box').style.display = 'none';
-loadOrders();
-} else {
-const err = await res.json();
-alert('送出失敗：' + (err.detail || '請檢查欄位'));
-}
-});
+
 async function assign(id) {
-const s = prompt('請輸入指派總務人員 ID（可在員工名單查看 ID，例如 2）：', '2');
-if (!s) return;
-await fetch('/api/orders/' + id + '/assign', {
-method: 'PATCH',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ assignee_id: parseInt(s) })
-});
-loadOrders();
+    const s = prompt('請輸入指派總務人員 ID（可在員工名單查看 ID，例如 2）：', '2');
+    if (!s) return;
+    await fetch('/api/orders/' + id + '/assign', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assignee_id: parseInt(s) })
+    });
+    loadOrders();
 }
+
 async function startW(id) {
-const w = prompt('請輸入執行人員 ID（例如 2）：', '2');
-if (!w) return;
-const res = await fetch('/api/orders/' + id + '/logs/start', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ worker_id: parseInt(w) })
-});
-const d = await res.json();
-if (res.ok) {
-alert('已開始計時！報工紀錄編號為：' + d.id);
-loadOrders();
-} else {
-alert(d.detail);
+    const w = prompt('請輸入執行人員 ID（例如 2）：', '2');
+    if (!w) return;
+    const res = await fetch('/api/orders/' + id + '/logs/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ worker_id: parseInt(w) })
+    });
+    const d = await res.json();
+    if (res.ok) {
+        alert('已開始計時！報工紀錄編號為：' + d.id);
+        loadOrders();
+    } else {
+        alert(d.detail);
+    }
 }
-}
+
 async function endW() {
-const l = prompt('請輸入要結束的【報工紀錄編號】：');
-if (!l) return;
-const n = prompt('請輸入處理說明：', '已完成修繕');
-if (!n) return;
-const res = await fetch('/api/logs/' + l + '/end', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ action_note: n, mark_order_done: confirm('是否標記為已完工？') })
-});
-const d = await res.json();
-if (res.ok) {
-alert('完工結算！工時：' + d.duration_minutes + ' 分鐘');
-loadOrders();
-} else {
-alert(d.detail);
+    const l = prompt('請輸入要結束的【報工紀錄編號】：');
+    if (!l) return;
+    const n = prompt('請輸入處理說明：', '已完成修繕');
+    if (!n) return;
+    const res = await fetch('/api/logs/' + l + '/end', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action_note: n,
+            mark_order_done: confirm('是否標記為已完工？')
+        })
+    });
+    const d = await res.json();
+    if (res.ok) {
+        alert('完工結算！工時：' + d.duration_minutes + ' 分鐘');
+        loadOrders();
+    } else {
+        alert(d.detail);
+    }
 }
-}
+
 function upAfter(id) {
-const inp = document.createElement('input');
-inp.type = 'file';
-inp.accept = 'image/*';
-inp.onchange = async function() {
-const selectedImg = inp.files.item(0);
-if (!selectedImg) return;
-const fd = new FormData();
-fd.append('file', selectedImg);
-const res = await fetch('/api/orders/' + id + '/upload-after', { method: 'POST', body: fd });
-if (res.ok) {
-alert('完工照片上傳成功！');
-loadOrders();
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = async function() {
+        const selectedImg = inp.files.item(0);
+        if (!selectedImg) return;
+        const fd = new FormData();
+        fd.append('file', selectedImg);
+        const res = await fetch('/api/orders/' + id + '/upload-after', {
+            method: 'POST',
+            body: fd
+        });
+        if (res.ok) {
+            alert('完工照片上傳成功！');
+            loadOrders();
+        }
+    };
+    inp.click();
 }
-};
-inp.click();
-}
+
 loadOrders();
