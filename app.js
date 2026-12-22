@@ -52,7 +52,9 @@ function updateMachineList() {
         return;
     }
 
-    const items = (equipmentData["生產機台"] && equipmentData["生產機台"][site]) ? equipmentData["生產機台"][site] : [];
+    const siteDict = equipmentData["生產機台"] || {};
+const items = siteDict[site] || new Array();
+
     title.innerText = '請勾選【' + site + ' - 生產機台】項目（共 ' + items.length + ' 項，可複選）：';
 
     if (items.length === 0) {
