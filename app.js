@@ -1,20 +1,17 @@
 const stMap = { PENDING: '待派工', IN_PROGRESS: '處理中', DONE: '已完工' };
 const rlMap = { USER: '一般同仁', STAFF: '總務人員', ADMIN: '主管' };
 
-// ==========================================
-// 每個 [報修分類] 與 [廠域] 皆擁有完全獨立的專屬選項
-// ==========================================
 const equipmentData = {
     "生產機台": {
-        "本廠": ["MALS-01 雷射切割機", "MALS-16 集塵器", "MALS-03 空壓機", "MALS-07 固定式起重機", "MALS-08 固定式起重機","MALS-09 吊掛用具","MALS-10 吊掛用具","MALS-11 高壓氣體鋼瓶及管路","MALS-17 光纖雷射加工機","MALS-18 自動倉儲控制系統","LT01 堆高機","DC07 水廉式水冷扇","MASF-01 折床機","MASF-02 折床機","MASF-06 折床機","MASF-09 自動折床機","MASF-011 液壓鉚釘機","LT02 堆高機","DC01 水廉式水冷扇","MASF-04 雷射光纖切管機","MASF-15 雷射光纖切管機","MASF-10 集塵機","MASF-07 固定式起重機","MASF-08 吊掛用具","MASF-16 集塵機","DC-08 水簾式水冷扇","MAGD-01 切管機","MAGD-02 攻牙機1","MAGD-03 攻牙機2","MAGD-04 鑽孔機1","MAGD-05 鑽孔機2","MAGD-06 去毛邊機","MAGD-07 多功能刀具磨床","MAGD-08 三角拉絲機","MAGD-09 空壓機","MAGD-13 集塵器","MAGD-14 集塵器","MAGD-16 拉絲機","MAGD-17 拋圓管機","MAGD-19 自動拋紋機","MASF-05 滾圓機","DC-03 水廉式水冷扇","MAGD-01 切管機","MAPK-01 超音波洗淨機","MAPK-02 焊道處理機","MAPK-07 焊道處理機","MAPK-08 抽風機","MAPK-09 抽風機","MAPK-10 抽風機","MAPK-11 抽風機","MAPK-12 抽風機","MAPK-13 抽風機","MAPK-14 有機溶劑作業","MAPK-16 離子潔淨機","DC02 水簾式水冷扇"],
-        "焊接廠": ["MAAR1-01 氬銲機-日製", "MAAR1-02 氬銲機-日製", "MAAR1-03 氬銲機-日製","MAAR1-04 氬銲機-日製","MAAR1-05 氬銲機-日製","MAAR1-06 氬銲機-日製","MAAR1-07 氬銲機-日製","MAAR1-08 氬銲機-日製","MAAR1-10 氬銲機-台製(半自動焊接)","MAAR1-11 氬銲機-台製(直線焊接)","MAAR1-12 機械手臂","MAAR1-13 空壓點焊機-台製","MAAR1-16 固定式起重機","MAAR1-17 吊掛手臂","MAAR1-18 高壓氣體特定設備","MAAR1-19 手持激光焊接機","MAAR1-20 雙驅雷射焊接機","MASF-03 植釘機","DC05 水簾式水冷扇","DC09 水簾式水冷扇","MAAR1-21 雷射精密補膜機","MAAR2-01 氬銲機-台製","MAAR2-02 氬銲機-日製","MAAR2-03 氬銲機-台製","MAAR2-04 氬銲機-台製","MAAR2-05 氬銲機-台製","MAAR2-06 氬銲機-台製","MAAR2-07 氬銲機-日製","MAAR2-08 焊接機","MACO2-01 CO2焊接機","MACO2-02 CO2焊接機","MACO2-03 CO2焊接機","MACO2-04 數位式電漿切割機","MACO2-05 機械式手臂","MACO2-06 油壓整平機","MACO2-07 CO2焊接機","MACO2-08 機械式手臂","MACO2-09 數位變頻式CO2焊機S-2","MACO2-10 立式半自動焊接專用機","MACO2-11 數位變頻式CO2焊機","MACO2-12 空壓機","MACO2-15 固定式起重機","MACO2-16 吊掛用具","MACO2-17 固定式起重機","MACO2-18 吊掛用具","MACO2-19 氧氣/乙炔熔接裝置","MACO2-20 CO2焊接機","MACO2-21 CO2焊接機","MACO2-22 CO2焊接機","MACO2-23 懸吊式點焊機-變頻直流","MACO2-24 手持連續雷射焊接機","MACO2-25 手持連續雷射焊接機","MACO2-27 空壓式點焊機","MACO2-29 激光水冷機","MACO2-31 手持連續雷射焊接機","MACO2-32 手持式激光焊接機","MALS-12 CNC加工機","MALS-13 立式綜合加工機","MALS-14 CNC加工機","MALS-15 CNC加工機","DC10 水簾式水冷扇","DC11 水簾式水冷扇"],
-        "組立廠": ["MAAP-02 冷凍式乾燥機","MAAP-05 空壓機" ],
-        "大倉": ["MAPK-15 有機溶劑作業","MAPK-05 空壓機","MAPK-06 封膜機","MAPK-18 自動攻牙機","MAPK-19 空壓機","LT03 堆高機","DC06 水簾式水冷扇"],
-        "美港廠": ["MAAP-03 空壓機","MAAP-04 冷凍式乾燥機","LT04 堆高機","發電機"],
+        "本廠": ["MALS-01 雷射切割機", "MALS-16 集塵器", "MALS-03 空壓機", "MALS-07 固定式起重機", "MALS-08 固定式起重機", "MALS-09 吊掛用具", "MALS-10 吊掛用具", "MALS-11 高壓氣體鋼瓶及管路", "MALS-17 光纖雷射加工機", "MALS-18 自動倉儲控制系統", "LT01 堆高機", "DC07 水廉式水冷扇", "MASF-01 折床機", "MASF-02 折床機", "MASF-06 折床機", "MASF-09 自動折床機", "MASF-011 液壓鉚釘機", "LT02 堆高機", "DC01 水廉式水冷扇", "MASF-04 雷射光纖切管機", "MASF-15 雷射光纖切管機", "MASF-10 集塵機", "MASF-07 固定式起重機", "MASF-08 吊掛用具", "MASF-16 集塵機", "DC-08 水簾式水冷扇", "MAGD-01 切管機", "MAGD-02 攻牙機1", "MAGD-03 攻牙機2", "MAGD-04 鑽孔機1", "MAGD-05 鑽孔機2", "MAGD-06 去毛邊機", "MAGD-07 多功能刀具磨床", "MAGD-08 三角拉絲機", "MAGD-09 空壓機", "MAGD-13 集塵器", "MAGD-14 集塵器", "MAGD-16 拉絲機", "MAGD-17 拋圓管機", "MAGD-19 自動拋紋機", "MASF-05 滾圓機", "DC-03 水廉式水冷扇", "MAGD-01 切管機", "MAPK-01 超音波洗淨機", "MAPK-02 焊道處理機", "MAPK-07 焊道處理機", "MAPK-08 抽風機", "MAPK-09 抽風機", "MAPK-10 抽風機", "MAPK-11 抽風機", "MAPK-12 抽風機", "MAPK-13 抽風機", "MAPK-14 有機溶劑作業", "MAPK-16 離子潔淨機", "DC02 水簾式水冷扇"],
+        "焊接廠": ["MAAR1-01 氬銲機-日製", "MAAR1-02 氬銲機-日製", "MAAR1-03 氬銲機-日製", "MAAR1-04 氬銲機-日製", "MAAR1-05 氬銲機-日製", "MAAR1-06 氬銲機-日製", "MAAR1-07 氬銲機-日製", "MAAR1-08 氬銲機-日製", "MAAR1-10 氬銲機-台製(半自動焊接)", "MAAR1-11 氬銲機-台製(直線焊接)", "MAAR1-12 機械手臂", "MAAR1-13 空壓點焊機-台製", "MAAR1-16 固定式起重機", "MAAR1-17 吊掛手臂", "MAAR1-18 高壓氣體特定設備", "MAAR1-19 手持激光焊接機", "MAAR1-20 雙驅雷射焊接機", "MASF-03 植釘機", "DC05 水簾式水冷扇", "DC09 水簾式水冷扇", "MAAR1-21 雷射精密補膜機", "MAAR2-01 氬銲機-台製", "MAAR2-02 氬銲機-日製", "MAAR2-03 氬銲機-台製", "MAAR2-04 氬銲機-台製", "MAAR2-05 氬銲機-台製", "MAAR2-06 氬銲機-台製", "MAAR2-07 氬銲機-日製", "MAAR2-08 焊接機", "MACO2-01 CO2焊接機", "MACO2-02 CO2焊接機", "MACO2-03 CO2焊接機", "MACO2-04 數位式電漿切割機", "MACO2-05 機械式手臂", "MACO2-06 油壓整平機", "MACO2-07 CO2焊接機", "MACO2-08 機械式手臂", "MACO2-09 數位變頻式CO2焊機S-2", "MACO2-10 立式半自動焊接專用機", "MACO2-11 數位變頻式CO2焊機", "MACO2-12 空壓機", "MACO2-15 固定式起重機", "MACO2-16 吊掛用具", "MACO2-17 固定式起重機", "MACO2-18 吊掛用具", "MACO2-19 氧氣/乙炔熔接裝置", "MACO2-20 CO2焊接機", "MACO2-21 CO2焊接機", "MACO2-22 CO2焊接機", "MACO2-23 懸吊式點焊機-變頻直流", "MACO2-24 手持連續雷射焊接機", "MACO2-25 手持連續雷射焊接機", "MACO2-27 空壓式點焊機", "MACO2-29 激光水冷機", "MACO2-31 手持連續雷射焊接機", "MACO2-32 手持式激光焊接機", "MALS-12 CNC加工機", "MALS-13 立式綜合加工機", "MALS-14 CNC加工機", "MALS-15 CNC加工機", "DC10 水簾式水冷扇", "DC11 水簾式水冷扇"],
+        "組立廠": ["MAAP-02 冷凍式乾燥機", "MAAP-05 空壓機"],
+        "大倉": ["MAPK-15 有機溶劑作業", "MAPK-05 空壓機", "MAPK-06 封膜機", "MAPK-18 自動攻牙機", "MAPK-19 空壓機", "LT03 堆高機", "DC06 水簾式水冷扇"],
+        "美港廠": ["MAAP-03 空壓機", "MAAP-04 冷凍式乾燥機", "LT04 堆高機", "發電機"],
         "錫安廠": ["堆高機"]
     },
     "水電修繕": {
-        "本廠":[],
+        "本廠": ["辦公室燈具/插座", "茶水間/廁所水電", "配電盤跳電"],
         "焊接廠": ["廠房高天井燈不亮", "動力電源箱異常", "焊接冷卻水管漏水", "洗手台排水阻塞"],
         "組立廠": ["作業線照明燈管", "工業壁扇/吊扇故障", "空壓氣管漏氣", "茶水間/廁所漏水"],
         "大倉": ["倉庫走道照明", "電動鐵捲門馬達/開關", "堆高機充電樁異常", "消防水管滲水"],
@@ -40,7 +37,8 @@ const equipmentData = {
 };
 
 function updateMachineList() {
-    const searchBox = document.getElementById('machine_search'); if (searchBox) searchBox.value = '';
+    const searchBox = document.getElementById('machine_search');
+    if (searchBox) searchBox.value = '';
     const category = document.getElementById('category').value;
     const site = document.getElementById('site_area').value;
     const box = document.getElementById('machine_box');
@@ -54,31 +52,29 @@ function updateMachineList() {
     }
 
     const items = (equipmentData[category] && equipmentData[category][site]) ? equipmentData[category][site] : [];
-    title.innerText = '請勾選【' + site + ' - ' + category + '】項目（可複選）：';
+    title.innerText = '請勾選【' + site + ' - ' + category + '】項目（共 ' + items.length + ' 項，可複選）：';
 
     if (items.length === 0) {
-        list.innerHTML = '<span style="font-size:12px; color:#64748b;">此分類尚無預設項目，請直接在下方欄位輸入</span>';
+        list.innerHTML = '<span style="font-size:12px; color:#64748b; padding:4px;">此分類尚無預設項目，請直接在下方欄位輸入</span>';
     } else {
-        list.innerHTML = items.map(m =>
-            '<label class="cb-item">' +
+        list.innerHTML = items.map(function(m) {
+            return '<label class="cb-item">' +
                 '<input type="checkbox" name="machine_cb" value="' + m + '">' +
                 '<span>' + m + '</span>' +
-            '</label>'
-        ).join('');
+            '</label>';
+        }).join('');
     }
     box.style.display = 'block';
 }
-// 即時過濾顯示的機台選項
+
 function filterMachineCheckboxes(keyword) {
     const kw = keyword.trim().toLowerCase();
     const labels = document.querySelectorAll('#machine_list .cb-item');
-    labels.forEach(label => {
+    labels.forEach(function(label) {
         const text = label.innerText.toLowerCase();
         label.style.display = text.includes(kw) ? 'flex' : 'none';
     });
 }
-
-
 
 function openEmp() {
     document.getElementById('empModal').style.display = 'flex';
@@ -95,24 +91,22 @@ async function loadUsers() {
     const tbody = document.getElementById('empTbody');
     tbody.innerHTML = '';
 
-    users.forEach(u => {
+    users.forEach(function(u) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${u.id}</td>
-            <td><b>${u.employee_code}</b></td>
-            <td>${u.name}</td>
-            <td>${u.department}</td>
-            <td>${rlMap[u.role] || u.role}</td>
-            <td>
-                <button class="btn-sm" style="background:#2563eb;" onclick="editUser(${u.id}, '${u.name}', '${u.department}', '${u.role}')">編輯</button>
-                <button class="btn-sm" style="background:#dc2626;" onclick="delUser(${u.id})">刪除</button>
-            </td>
-        `;
+        tr.innerHTML = '<td>' + u.id + '</td>' +
+            '<td><b>' + u.employee_code + '</b></td>' +
+            '<td>' + u.name + '</td>' +
+            '<td>' + u.department + '</td>' +
+            '<td>' + (rlMap[u.role] || u.role) + '</td>' +
+            '<td>' +
+                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editUser(' + u.id + ', \'' + u.name + '\', \'' + u.department + '\', \'' + u.role + '\')">編輯</button>' +
+                '<button class="btn-sm" style="background:#dc2626;" onclick="delUser(' + u.id + ')">刪除</button>' +
+            '</td>';
         tbody.appendChild(tr);
     });
 }
 
-document.getElementById('addEmpForm').addEventListener('submit', async (e) => {
+document.getElementById('addEmpForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     const res = await fetch('/api/users', {
         method: 'POST',
@@ -159,7 +153,7 @@ async function importExcel() {
     const fileInput = document.getElementById('excel_file');
     const selectedFile = fileInput.files.item(0);
     if (!selectedFile) {
-        alert('⚠️ 請先選擇要匯入的 .xlsx 檔案！');
+        alert('請先選擇要匯入的 .xlsx 檔案！');
         return;
     }
 
@@ -175,20 +169,20 @@ async function importExcel() {
         let data;
         try {
             data = JSON.parse(text);
-        } catch {
-            alert('❌ 伺服器回傳異常：' + text.substring(0, 150));
+        } catch (err) {
+            alert('伺服器回傳異常：' + text.substring(0, 150));
             return;
         }
 
         if (res.ok) {
-            alert('✅ ' + data.message);
+            alert(data.message);
             fileInput.value = '';
             loadUsers();
         } else {
-            alert('❌ 匯入失敗：' + (data.detail || '未知錯誤'));
+            alert('匯入失敗：' + (data.detail || '未知錯誤'));
         }
     } catch (err) {
-        alert('⚠️ 瀏覽器連線錯誤 (' + err.message + ')：請重新點選「選擇檔案」後再按匯入。');
+        alert('瀏覽器連線錯誤 (' + err.message + ')：請重新點選選擇檔案後再按匯入。');
     }
 }
 
@@ -202,11 +196,11 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
         nameEl.value = u.name;
         nameEl.readOnly = true;
         document.getElementById('department').value = u.department;
-        document.getElementById('emp-hint').innerText = '✅已帶入';
+        document.getElementById('emp-hint').innerText = '已帶入';
     } else {
         nameEl.value = '';
         nameEl.readOnly = false;
-        document.getElementById('emp-hint').innerText = '⚠️查無此人請手填';
+        document.getElementById('emp-hint').innerText = '查無此人請手填';
     }
 });
 
@@ -218,72 +212,68 @@ async function loadOrders() {
         list.innerHTML = '<p style="color:#64748b;">目前尚無報修單</p>';
         return;
     }
-    list.innerHTML = orders.map(o => `
-        <div class="card">
-            <div class="card-top">
-                <b>${o.order_number} ｜ [${o.category}] ${o.machine_name}</b>
-                <span class="badge badge-${o.status}">${stMap[o.status] || o.status}</span>
-            </div>
-            <div class="info-box">
-                <div>👤 申請：${o.requester_name} (${o.requester_emp_code})</div>
-                <div>🏢 單位：${o.department}</div>
-                <div>🗺️ 廠域：${o.site_area}</div>
-                <div>⚙️ 設備：${o.machine_name}</div>
-            </div>
-            <div style="font-size:13px;">⚠️ 狀況：${o.condition_status}</div>
-            <div class="photos">
-                ${o.before_photo_url ? `<a href="${o.before_photo_url}" target="_blank"><img src="${o.before_photo_url}" title="報修前照片"></a>` : ''}
-                ${o.after_photo_url ? `<a href="${o.after_photo_url}" target="_blank"><img src="${o.after_photo_url}" title="完工後照片"></a>` : ''}
-            </div>
-            <div class="actions">
-                <button class="btn-sm" style="background:#4f46e5;" onclick="assign(${o.id})">👷 派工</button>
-                <button class="btn-sm" style="background:#059669;" onclick="startW(${o.id})">▶️ 開始計時</button>
-                <button class="btn-sm" style="background:#e11d48;" onclick="endW()">⏹️ 結束/完工</button>
-                <button class="btn-sm" style="background:#0284c7;" onclick="upAfter(${o.id})">📷 上傳完工照</button>
-            </div>
-        </div>
-    `).join('');
+    list.innerHTML = orders.map(function(o) {
+        var beforeHtml = o.before_photo_url ? '<a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a>' : '';
+        var afterHtml = o.after_photo_url ? '<a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a>' : '';
+return '' +
+'' +
+'' + o.order_number + ' ｜ [' + o.category + '] ' + o.machine_name + '' +
+'' + (stMap[o.status] || o.status) + '' +
+'' +
+'' +
+'申請：' + o.requester_name + ' (' + o.requester_emp_code + ')' +
+'單位：' + o.department + '' +
+'廠域：' + o.site_area + '' +
+'設備：' + o.machine_name + '' +
+'' +
+'狀況：' + o.condition_status + '' +
+'' + beforeHtml + afterHtml + '' +
+'' +
+'派工' +
+'開始計時' +
+'結束/完工' +
+'上傳完工照' +
+'' +
+'';
+}).join('');
 }
-
-document.getElementById('orderForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(cb => cb.value);
-    const otherMachine = document.getElementById('other_machine').value.trim();
-    if (otherMachine) checkedMachines.push(otherMachine);
-
-    if (checkedMachines.length === 0) {
-        alert('⚠️ 請至少勾選一項報修設備，或在補充欄填寫名稱！');
-        return;
-    }
-
-    const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            requester_emp_code: document.getElementById('emp_code').value,
-            requester_name: document.getElementById('emp_name').value,
-            department: document.getElementById('department').value,
-            site_area: document.getElementById('site_area').value,
-            machine_name: checkedMachines.join('、'),
-            category: document.getElementById('category').value,
-            condition_status: document.getElementById('condition_status').value
-        })
-    });
-    if (res.ok) {
-        const created = await res.json();
-        const f = document.getElementById('before_photo').files.item(0);
-        if (f) {
-            const fd = new FormData();
-            fd.append('file', f);
+document.getElementById('orderForm').addEventListener('submit', async function(e) {
+e.preventDefault();
+const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(function(cb) { return cb.value; });
+const otherMachine = document.getElementById('other_machine').value.trim();
+if (otherMachine) checkedMachines.push(otherMachine);
+if (checkedMachines.length === 0) {
+alert('請至少勾選一項報修設備，或在補充欄填寫名稱！');
+return;
+}
+const res = await fetch('/api/orders', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+requester_emp_code: document.getElementById('emp_code').value,
+requester_name: document.getElementById('emp_name').value,
+department: document.getElementById('department').value,
+site_area: document.getElementById('site_area').value,
+machine_name: checkedMachines.join('、'),
+category: document.getElementById('category').value,
+condition_status: document.getElementById('condition_status').value
+})
+});
+if (res.ok) {
+const created = await res.json();
+const f = document.getElementById('before_photo').files.item(0);
+if (f) {
+const fd = new FormData();
+fd.append('file', f);
 await fetch('/api/orders/' + created.id + '/upload-before', { method: 'POST', body: fd });
 }
-alert('✅ 報修單送出成功！');
+alert('報修單送出成功！');
 e.target.reset();
 document.getElementById('machine_box').style.display = 'none';
 loadOrders();
 } else {
 const err = await res.json();
-alert('❌ 送出失敗：' + (err.detail || '請檢查欄位'));
+alert('送出失敗：' + (err.detail || '請檢查欄位'));
 }
 });
 async function assign(id) {
@@ -306,7 +296,7 @@ body: JSON.stringify({ worker_id: parseInt(w) })
 });
 const d = await res.json();
 if (res.ok) {
-alert('⏱️ 已開始計時！報工紀錄編號為：' + d.id);
+alert('已開始計時！報工紀錄編號為：' + d.id);
 loadOrders();
 } else {
 alert(d.detail);
@@ -324,7 +314,7 @@ body: JSON.stringify({ action_note: n, mark_order_done: confirm('是否標記為
 });
 const d = await res.json();
 if (res.ok) {
-alert('✅ 完工結算！工時：' + d.duration_minutes + ' 分鐘');
+alert('完工結算！工時：' + d.duration_minutes + ' 分鐘');
 loadOrders();
 } else {
 alert(d.detail);
@@ -334,14 +324,14 @@ function upAfter(id) {
 const inp = document.createElement('input');
 inp.type = 'file';
 inp.accept = 'image/*';
-inp.onchange = async () => {
+inp.onchange = async function() {
 const selectedImg = inp.files.item(0);
 if (!selectedImg) return;
 const fd = new FormData();
 fd.append('file', selectedImg);
 const res = await fetch('/api/orders/' + id + '/upload-after', { method: 'POST', body: fd });
 if (res.ok) {
-alert('📷 完工照片上傳成功！');
+alert('完工照片上傳成功！');
 loadOrders();
 }
 };
