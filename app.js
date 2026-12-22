@@ -210,7 +210,6 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
 async function loadOrders() {
     const list = document.getElementById('orderList');
     try {
-        // 加上時間戳記與 no-store，強制每次都從資料庫抓取最新報修單
         const res = await fetch('/api/orders?t=' + new Date().getTime(), { cache: 'no-store' });
         if (!res.ok) {
             list.innerHTML = '<p style="color:#dc2626;">讀取工單失敗（狀態碼：' + res.status + '）</p>';
@@ -222,8 +221,32 @@ async function loadOrders() {
             return;
         }
         list.innerHTML = orders.map(function(o) {
-            const beforeHtml = o.before_photo_url ? '<a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a>' : '';
-            const afterHtml = o.after_photo_url ? '<a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a>' : '';
+            const beforeHtml = o.before_photo_url ? '<div><div style="font-size:11px; color:#64748b;">報修前：</div><a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a></div>' : '';
+            const afterHtml = o.after_photo_url ? '<div><div style="font-size:11px; color:#15803d;">完工後：</div><a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a></div>' : '';
+
+            // 將系統 UTC 時間轉換為台灣在地時間顯示
+            let completedHtml = '';
+            if (o.completed_at) {
+                const utcStr = o.completed_at.endsWith('Z') ? o.completed_at : o.completed_at + 'Z';
+                const dt = new Date(utcStr);
+                const twTime = dt.toLocaleString('zh-TW', {
+                    timeZone: 'Asia/Taipei',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+                completedHtml = '<div style="margin-top:6px; font-size:13px; color:#15803d; font-weight:bold;">✅ 完工時間：' + twTime + '</div>';
+            }
+
+            // 未完工時顯示「結束/完工」與「上傳完工照」；已完工後仍可補傳或更新完工照
+            const doneBtn = (o.status !== 'DONE')
+                ? '<button class="btn-sm" style="background:#e11d48;" onclick="endW(' + o.id + ')">⏹️ 結束/完工</button>'
+                : '';
+            const photoBtn = '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>';
+
             return '<div class="card">' +
                 '<div class="card-top">' +
                     '<b>' + (o.order_number || '') + ' ｜ [' + (o.category || '') + '] ' + (o.machine_name || '') + '</b>' +
@@ -236,19 +259,16 @@ async function loadOrders() {
                     '<div>⚙️ 設備：' + (o.machine_name || '') + '</div>' +
                 '</div>' +
                 '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
+                completedHtml +
                 '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
-                '<div class="actions">' +
-                    '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">派工</button>' +
-                    '<button class="btn-sm" style="background:#059669;" onclick="startW(' + o.id + ')">開始計時</button>' +
-                    '<button class="btn-sm" style="background:#e11d48;" onclick="endW()">結束/完工</button>' +
-                    '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>' +
-                '</div>' +
+                '<div class="actions">' + doneBtn + photoBtn + '</div>' +
             '</div>';
         }).join('');
     } catch (err) {
         list.innerHTML = '<p style="color:#dc2626;">載入清單發生錯誤：' + err.message + '</p>';
     }
 }
+
 
 
 
