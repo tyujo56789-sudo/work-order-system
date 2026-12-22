@@ -1,6 +1,73 @@
 const stMap = { PENDING: '待派工', IN_PROGRESS: '處理中', DONE: '已完工' };
 const rlMap = { USER: '一般同仁', STAFF: '總務人員', ADMIN: '主管' };
 
+// ==========================================
+// 每個 [報修分類] 與 [廠域] 皆擁有完全獨立的專屬選項
+// ==========================================
+const equipmentData = {
+    "生產機台": {
+        "本廠": ["MALS-01 雷射切割機", "MALS-16 集塵器", "MALS-03 空壓機", "MALS-07 固定式起重機", "MALS-08 固定式起重機","MALS-09 吊掛用具","MALS-10 吊掛用具","MALS-11 高壓氣體鋼瓶及管路","MALS-17 光纖雷射加工機","MALS-18 自動倉儲控制系統","LT01 堆高機","DC07 水廉式水冷扇","MASF-01 折床機","MASF-02 折床機","MASF-06 折床機","MASF-09 自動折床機","MASF-011 液壓鉚釘機","LT02 堆高機","DC01 水廉式水冷扇","MASF-04 雷射光纖切管機","MASF-15 雷射光纖切管機","MASF-10 集塵機","MASF-07 固定式起重機","MASF-08 吊掛用具","MASF-16 集塵機","DC-08 水簾式水冷扇"],
+        "焊接廠": ["MAAR1-01 氬銲機-日製", "MAAR1-02 氬銲機-日製", "MAAR1-03 氬銲機-日製", "MAAR1-04 氬銲機-日製", "MAAR1-05 氬銲機-日製", "MAAR1-06 氬銲機-日製", "MAAR1-07 氬銲機-日製", "MAAR1-08 氬銲機-日製", "MAAR1-10 氬銲機-台製(半自動焊接)", "MAAR1-11 氬銲機-台製(直線焊接)", "MAAR1-12 機械手臂"],
+        "組立廠": ["氣動鎖附線 #1", "測試機台 A", "包裝輸送帶", "自動貼標機"],
+        "大倉": ["電動堆高機 #1", "電動堆高機 #2", "油壓拖板車", "打包機"],
+        "美港廠": ["CNC 加工機 #1", "CNC 加工機 #2", "雷射切割機", "折床 #1"],
+        "錫安廠": ["塗裝烘烤爐", "前處理水槽泵浦", "吊掛輸送線", "廢氣處理設備"]
+    },
+    "水電修繕": {
+        "本廠": ["辦公室燈管閃爍/不亮", "插座無電/燒毀", "茶水間飲水機異常", "廁所馬桶/小便斗阻塞", "總配電盤跳電"],
+        "焊接廠": ["廠房高天井燈不亮", "動力電源箱異常", "焊接冷卻水管漏水", "洗手台排水阻塞"],
+        "組立廠": ["作業線照明燈管", "工業壁扇/吊扇故障", "空壓氣管漏氣", "茶水間/廁所漏水"],
+        "大倉": ["倉庫走道照明", "電動鐵捲門馬達/開關", "堆高機充電樁異常", "消防水管滲水"],
+        "美港廠": ["廠區照明燈具", "空壓管路接頭漏氣", "配電箱異常", "廁所給排水故障"],
+        "錫安廠": ["廠房照明設備", "廢水處理泵浦/管路", "動力配電盤", "休息室水電修繕"]
+    },
+    "空調設備": {
+        "本廠": ["1F 大廳中央空調不冷", "2F 會議室冷氣滴水", "主管室分離式冷氣", "業務部箱型冷氣異音"],
+        "焊接廠": ["現場移動式水冷扇 #1", "現場移動式水冷扇 #2", "廠長室冷氣故障"],
+        "組立廠": ["組立線中央空調", "品保室分離式冷氣", "廠房抽排風系統"],
+        "大倉": ["倉管辦公室冷氣", "倉庫大型排風扇"],
+        "美港廠": ["辦公室分離式冷氣", "現場水冷氣系統"],
+        "錫安廠": ["現場降溫水冷扇", "辦公室冷氣濾網/不冷"]
+    },
+    "庶務支援": {
+        "本廠": ["大門門禁/電子鎖故障", "辦公桌椅/OA屏風修繕", "會議室白板/投影設備", "地板/天花板破損"],
+        "焊接廠": ["廠區大門/鐵捲門卡住", "安全防護圍籬修繕", "員工置物櫃損壞"],
+        "組立廠": ["作業工作桌檯面修繕", "物料推車輪子損壞", "門窗/紗窗破損"],
+        "大倉": ["重型物料架調整", "卸貨碼頭防撞墊脫落", "倉庫門窗修繕"],
+        "美港廠": ["廠區大門/圍牆修繕", "員工休息室桌椅", "廠區環境清潔支援"],
+        "錫安廠": ["廠房門窗修繕", "置物架/工具櫃", "廠區環境整理支援"]
+    }
+};
+
+function updateMachineList() {
+    const category = document.getElementById('category').value;
+    const site = document.getElementById('site_area').value;
+    const box = document.getElementById('machine_box');
+    const list = document.getElementById('machine_list');
+    const title = document.getElementById('machine_box_title');
+
+    if (!category || !site) {
+        box.style.display = 'none';
+        list.innerHTML = '';
+        return;
+    }
+
+    const items = (equipmentData[category] && equipmentData[category][site]) ? equipmentData[category][site] : [];
+    title.innerText = '請勾選【' + site + ' - ' + category + '】項目（可複選）：';
+
+    if (items.length === 0) {
+        list.innerHTML = '<span style="font-size:12px; color:#64748b;">此分類尚無預設項目，請直接在下方欄位輸入</span>';
+    } else {
+        list.innerHTML = items.map(m =>
+            '<label class="cb-item">' +
+                '<input type="checkbox" name="machine_cb" value="' + m + '">' +
+                '<span>' + m + '</span>' +
+            '</label>'
+        ).join('');
+    }
+    box.style.display = 'block';
+}
+
 function openEmp() {
     document.getElementById('empModal').style.display = 'flex';
     loadUsers();
@@ -78,13 +145,14 @@ async function delUser(id) {
 
 async function importExcel() {
     const fileInput = document.getElementById('excel_file');
-    if (!fileInput.files || fileInput.files.length === 0) {
+    const selectedFile = fileInput.files.item(0);
+    if (!selectedFile) {
         alert('⚠️ 請先選擇要匯入的 .xlsx 檔案！');
         return;
     }
 
     const fd = new FormData();
-    fd.append('file', fileInput.files[0]);
+    fd.append('file', selectedFile);
 
     try {
         const res = await fetch('/api/users/import-excel', {
@@ -147,8 +215,8 @@ async function loadOrders() {
             <div class="info-box">
                 <div>👤 申請：${o.requester_name} (${o.requester_emp_code})</div>
                 <div>🏢 單位：${o.department}</div>
-                <div>⚙️ 機械：${o.machine_name}</div>
-                <div>🗺️ 場域：${o.site_area}</div>
+                <div>🗺️ 廠域：${o.site_area}</div>
+                <div>⚙️ 設備：${o.machine_name}</div>
             </div>
             <div style="font-size:13px;">⚠️ 狀況：${o.condition_status}</div>
             <div class="photos">
@@ -167,6 +235,15 @@ async function loadOrders() {
 
 document.getElementById('orderForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(cb => cb.value);
+    const otherMachine = document.getElementById('other_machine').value.trim();
+    if (otherMachine) checkedMachines.push(otherMachine);
+
+    if (checkedMachines.length === 0) {
+        alert('⚠️ 請至少勾選一項報修設備，或在補充欄填寫名稱！');
+        return;
+    }
+
     const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -174,90 +251,88 @@ document.getElementById('orderForm').addEventListener('submit', async (e) => {
             requester_emp_code: document.getElementById('emp_code').value,
             requester_name: document.getElementById('emp_name').value,
             department: document.getElementById('department').value,
-            machine_name: document.getElementById('machine_name').value,
             site_area: document.getElementById('site_area').value,
+            machine_name: checkedMachines.join('、'),
             category: document.getElementById('category').value,
             condition_status: document.getElementById('condition_status').value
         })
     });
     if (res.ok) {
         const created = await res.json();
-        const f = document.getElementById('before_photo').files[0];
+        const f = document.getElementById('before_photo').files.item(0);
         if (f) {
             const fd = new FormData();
             fd.append('file', f);
-            await fetch('/api/orders/' + created.id + '/upload-before', { method: 'POST', body: fd });
-        }
-        alert('✅ 報修單送出成功！');
-        e.target.reset();
-        loadOrders();
-    } else {
-        const err = await res.json();
-        alert('❌ 送出失敗：' + (err.detail || '請檢查欄位'));
-    }
+await fetch('/api/orders/' + created.id + '/upload-before', { method: 'POST', body: fd });
+}
+alert('✅ 報修單送出成功！');
+e.target.reset();
+document.getElementById('machine_box').style.display = 'none';
+loadOrders();
+} else {
+const err = await res.json();
+alert('❌ 送出失敗：' + (err.detail || '請檢查欄位'));
+}
 });
-
 async function assign(id) {
-    const s = prompt('請輸入指派總務人員 ID（可在員工名單查看 ID，例如 2）：', '2');
-    if (!s) return;
-    await fetch('/api/orders/' + id + '/assign', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assignee_id: parseInt(s) })
-    });
-    loadOrders();
+const s = prompt('請輸入指派總務人員 ID（可在員工名單查看 ID，例如 2）：', '2');
+if (!s) return;
+await fetch('/api/orders/' + id + '/assign', {
+method: 'PATCH',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ assignee_id: parseInt(s) })
+});
+loadOrders();
 }
-
 async function startW(id) {
-    const w = prompt('請輸入執行人員 ID（例如 2）：', '2');
-    if (!w) return;
-    const res = await fetch('/api/orders/' + id + '/logs/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ worker_id: parseInt(w) })
-    });
-    const d = await res.json();
-    if (res.ok) {
-        alert('⏱️ 已開始計時！報工紀錄編號為：' + d.id);
-        loadOrders();
-    } else {
-        alert(d.detail);
-    }
+const w = prompt('請輸入執行人員 ID（例如 2）：', '2');
+if (!w) return;
+const res = await fetch('/api/orders/' + id + '/logs/start', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ worker_id: parseInt(w) })
+});
+const d = await res.json();
+if (res.ok) {
+alert('⏱️ 已開始計時！報工紀錄編號為：' + d.id);
+loadOrders();
+} else {
+alert(d.detail);
 }
-
+}
 async function endW() {
-    const l = prompt('請輸入要結束的【報工紀錄編號】：');
-    if (!l) return;
-    const n = prompt('請輸入處理說明：', '已完成修繕');
-    if (!n) return;
-    const res = await fetch('/api/logs/' + l + '/end', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action_note: n, mark_order_done: confirm('是否標記為已完工？') })
-    });
-    const d = await res.json();
-    if (res.ok) {
-        alert('✅ 完工結算！工時：' + d.duration_minutes + ' 分鐘');
-        loadOrders();
-    } else {
-        alert(d.detail);
-    }
+const l = prompt('請輸入要結束的【報工紀錄編號】：');
+if (!l) return;
+const n = prompt('請輸入處理說明：', '已完成修繕');
+if (!n) return;
+const res = await fetch('/api/logs/' + l + '/end', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ action_note: n, mark_order_done: confirm('是否標記為已完工？') })
+});
+const d = await res.json();
+if (res.ok) {
+alert('✅ 完工結算！工時：' + d.duration_minutes + ' 分鐘');
+loadOrders();
+} else {
+alert(d.detail);
 }
-
+}
 function upAfter(id) {
-    const inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'image/*';
-    inp.onchange = async () => {
-        const fd = new FormData();
-        fd.append('file', inp.files[0]);
-        const res = await fetch('/api/orders/' + id + '/upload-after', { method: 'POST', body: fd });
-        if (res.ok) {
-            alert('📷 完工照片上傳成功！');
-            loadOrders();
-        }
-    };
-    inp.click();
+const inp = document.createElement('input');
+inp.type = 'file';
+inp.accept = 'image/*';
+inp.onchange = async () => {
+const selectedImg = inp.files.item(0);
+if (!selectedImg) return;
+const fd = new FormData();
+fd.append('file', selectedImg);
+const res = await fetch('/api/orders/' + id + '/upload-after', { method: 'POST', body: fd });
+if (res.ok) {
+alert('📷 完工照片上傳成功！');
+loadOrders();
 }
-
+};
+inp.click();
+}
 loadOrders();

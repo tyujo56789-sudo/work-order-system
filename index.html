@@ -40,6 +40,10 @@
         table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
         th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
         th { background: #f1f5f9; }
+        .checkbox-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+        .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+        .cb-item { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: normal; cursor: pointer; margin: 0; }
+        .cb-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: #1d4ed8; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -54,40 +58,60 @@
     <div class="container">
         <div class="panel">
             <h2>📝 提交報修單</h2>
-            <form id="orderForm">
-                <div class="row">
+                        <form id="orderForm">
+                        <div class="row">
                     <div class="group"><label>員工編號 <span class="hint">(如 EMP001)</span></label><input type="text" id="emp_code" required></div>
                     <div class="group"><label>姓名 <span class="hint" id="emp-hint">(自動帶入)</span></label><input type="text" id="emp_name" readonly required></div>
                 </div>
                 <div class="row">
                     <div class="group"><label>單位</label><input type="text" id="department" required></div>
-                    <div class="group"><label>報修機械名稱</label><input type="text" id="machine_name" required></div>
-                </div>
-                <div class="row">
-                    <div class="group"><label>報修分類</label>
-                        <select id="category">
+                    <div class="group">
+                        <label>1. 報修分類</label>
+                        <select id="category" onchange="updateMachineList()" required>
+                            <option value="">-- 請選擇分類 --</option>
                             <option value="生產機台">生產機台</option>
                             <option value="水電修繕">水電修繕</option>
                             <option value="空調設備">空調設備</option>
                             <option value="庶務支援">庶務支援</option>
                         </select>
                     </div>
-                    <div class="group"><label>廠域</label>
-                        <select id="category">
-                            <option value="本廠">本廠</option>
-                            <option value="焊接廠">焊接廠</option>
-                            <option value="組立">組立</option>
-                            <option value="大倉">大倉</option>
-                            <option value="錫安">錫安</option>
-                            <option value="美港">美港</option>
-                        </select>
+                </div>
+
+                <div class="group">
+                    <label>2. 廠域</label>
+                    <select id="site_area" onchange="updateMachineList()" required>
+                        <option value="">-- 請選擇廠域 --</option>
+                        <option value="本廠">本廠</option>
+                        <option value="焊接廠">焊接廠</option>
+                        <option value="組立廠">組立廠</option>
+                        <option value="大倉">大倉</option>
+                        <option value="美港廠">美港廠</option>
+                        <option value="錫安廠">錫安廠</option>
+                    </select>
+                </div>
+
+                <div class="checkbox-box" id="machine_box" style="display: none;">
+                    <label style="color: #1d4ed8;" id="machine_box_title">請勾選報修設備（可複選）：</label>
+                    <div class="checkbox-grid" id="machine_list"></div>
+                    <div style="margin-top: 8px;">
+                        <input type="text" id="other_machine" placeholder="若清單沒有，可在此補充其他設備名稱（選填）" style="font-size: 12px; padding: 6px 8px;">
                     </div>
                 </div>
-                <div class="group"><label>報修狀況（故障現象）</label><textarea id="condition_status"  required></textarea></div>
+
+                <!-- 依據所選廠域，動態顯示該廠域有的機台供勾選 -->
+                <div class="checkbox-box" id="machine_box" style="display: none;">
+                    <label style="color: #1d4ed8;">請勾選該廠域的報修機台（可複選）：</label>
+                    <div class="checkbox-grid" id="machine_list"></div>
+                    <div style="margin-top: 8px;">
+                        <input type="text" id="other_machine" placeholder="若清單沒有，可在此補充其他設備名稱（選填）" style="font-size: 12px; padding: 6px 8px;">
+                    </div>
+                </div>
+
+                <div class="group"><label>報修狀況（故障現象）</label><textarea id="condition_status" rows="3" required></textarea></div>
                 <div class="group"><label>上傳報修照片</label><input type="file" id="before_photo" accept="image/*"></div>
                 <button type="submit" class="btn-submit">🚀 送出報修申請</button>
             </form>
-        </div>
+
 
         <div class="panel">
             <h2>📋 工單進度與報工清單</h2>
@@ -101,7 +125,7 @@
                 <h3>👥 員工名單管理</h3>
                 <button onclick="closeEmp()" style="padding:4px 10px; cursor:pointer;">✕ 關閉</button>
             </div>
-                        <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:12px; border-radius:8px; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+            <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:12px; border-radius:8px; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <strong style="font-size:13px; color:#065f46;">📊 Excel 批量匯入：</strong>
                     <input type="file" id="excel_file" accept=".xlsx" style="width:auto; padding:4px; font-size:12px; background:white;">
@@ -128,6 +152,6 @@
         </div>
     </div>
 
-    <script src="/app.js"></script>
+    <script src="/app.js?v=8"></script>
 </body>
 </html>
