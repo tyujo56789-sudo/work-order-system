@@ -7,9 +7,9 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft JhengHei", sans-serif; }
         body { background: #f1f5f9; color: #1e293b; line-height: 1.5; }
-        .navbar { background: #1e3a8a; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar { background: #1e3a8a; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .navbar h1 { font-size: 20px; }
-        .nav-btns { display: flex; gap: 10px; }
+        .nav-btns { display: flex; gap: 10px; flex-wrap: wrap; }
         .btn-nav { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
         .btn-emp { background: #059669; border-color: #10b981; }
         .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 400px 1fr; gap: 24px; align-items: start; }
@@ -35,7 +35,7 @@
         .actions { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid #f1f5f9; padding-top: 10px; margin-top: 10px; }
         .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; color: white; cursor: pointer; }
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99; justify-content: center; align-items: center; padding: 16px; }
-        .modal-box { background: white; width: 100%; max-width: 680px; max-height: 85vh; overflow-y: auto; border-radius: 12px; padding: 20px; }
+        .modal-box { background: white; width: 100%; max-width: 720px; max-height: 85vh; overflow-y: auto; border-radius: 12px; padding: 20px; }
         .emp-form { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 8px; margin: 12px 0; }
         table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
         th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
@@ -49,7 +49,8 @@
     <div class="navbar">
         <h1>🛠️ 總務報修與報工系統</h1>
         <div class="nav-btns">
-            <button class="btn-nav btn-emp" onclick="openEmp()">員工名單管理</button>
+            <button class="btn-nav" style="background:#0284c7; border-color:#38bdf8;" onclick="openDoneModal()">✅ 已完工紀錄</button>
+            <button class="btn-nav btn-emp" onclick="openEmp()">👥 員工名單管理</button>
             <button class="btn-nav" onclick="loadOrders()">🔄 重新整理</button>
         </div>
     </div>
@@ -68,13 +69,12 @@
                     <div class="group">
                         <label>1. 報修分類</label>
                         <select id="category" onchange="updateMachineList()" required>
-    <option value="">-- 請選擇分類 --</option>
-    <option value="生產機台">生產機台</option>
-    <option value="水電修繕">水電修繕</option>
-    <option value="空調設備">空調設備</option>
-    <option value="庶務支援">庶務支援</option>
-</select>
-
+                            <option value="">-- 請選擇分類 --</option>
+                            <option value="生產機台">生產機台</option>
+                            <option value="水電修繕">水電修繕</option>
+                            <option value="空調設備">空調設備</option>
+                            <option value="庶務支援">庶務支援</option>
+                        </select>
                     </div>
                 </div>
 
@@ -91,7 +91,6 @@
                     </select>
                 </div>
 
-                <!-- 唯一且包含搜尋框與捲軸的設備勾選區 -->
                 <div class="checkbox-box" id="machine_box" style="display: none;">
                     <label style="color: #1d4ed8;" id="machine_box_title">請勾選報修設備（可複選）：</label>
                     <input type="text" id="machine_search" oninput="filterMachineCheckboxes(this.value)"
@@ -105,42 +104,29 @@
 
                 <div class="group"><label>報修狀況（故障現象）</label><textarea id="condition_status" rows="3" required></textarea></div>
                 <div class="group"><label>上傳報修照片</label><input type="file" id="before_photo" accept="image/*"></div>
-                <button type="submit" class="btn-submit">送出報修申請</button>
+                <button type="submit" class="btn-submit">🚀 送出報修申請</button>
             </form>
         </div>
 
-               <!-- 右側雙窗格區 -->
-        <div style="display: flex; flex-direction: column; gap: 24px;">
-            <!-- 窗格 1：進行中 / 待處理工單 -->
-            <div class="panel">
-                <h2>📋 待處理與進行中工單</h2>
-                <div id="orderList">載入中...</div>
-            </div>
-
-            <!-- 窗格 2：已完工紀錄（附搜尋框） -->
-            <div class="panel">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-                    <h2 style="border: none; padding: 0; margin: 0;">✅ 已完工歷史紀錄</h2>
-                    <input type="text" id="done_search" oninput="filterDoneOrders(this.value)"
-                           placeholder="🔍 搜尋單號、姓名、廠域或機台..."
-                           style="width: 240px; padding: 6px 10px; font-size: 13px; background: #f8fafc;">
-                </div>
-                <div id="doneOrderList" style="max-height: 550px; overflow-y: auto; padding-right: 4px;">載入中...</div>
-            </div>
+        <!-- 右側面板（只顯示待處理工單） -->
+        <div class="panel">
+            <h2>📋 待處理與進行中工單</h2>
+            <div id="orderList">載入中...</div>
         </div>
+    </div>
 
-
+    <!-- 彈窗 1：員工名單管理 -->
     <div class="modal" id="empModal">
         <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h3>員工名單管理</h3>
+                <h3>👥 員工名單管理</h3>
                 <button onclick="closeEmp()" style="padding:4px 10px; cursor:pointer;">✕ 關閉</button>
             </div>
             <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:12px; border-radius:8px; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <strong style="font-size:13px; color:#065f46;"> Excel 匯入：</strong>
+                    <strong style="font-size:13px; color:#065f46;">📊 Excel 批量匯入：</strong>
                     <input type="file" id="excel_file" accept=".xlsx" style="width:auto; padding:4px; font-size:12px; background:white;">
-                    <button type="button" class="btn-sm" style="background:#059669;" onclick="importExcel()">⬆開始匯入</button>
+                    <button type="button" class="btn-sm" style="background:#059669;" onclick="importExcel()">⬆️ 開始匯入</button>
                 </div>
                 <a href="/api/users/template/excel" style="font-size:12px; color:#047857; font-weight:bold; text-decoration:underline;">📥 下載 Excel 範本</a>
             </div>
@@ -156,13 +142,39 @@
                 </select>
                 <button type="submit" class="btn-sm" style="background:#059669;">＋新增</button>
             </form>
-            <table>
-                <thead><tr><th>ID</th><th>員編</th><th>姓名</th><th>單位</th><th>角色</th><th>操作</th></tr></thead>
+                        <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>員編</th>
+                        <th>姓名</th>
+                        <th>單位</th>
+                        <th>角色</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
                 <tbody id="empTbody"></tbody>
             </table>
         </div>
     </div>
 
-    <script src="/app.js?v=37"></script>
+    <!-- 彈窗 2：已完工歷史紀錄 -->
+    <div class="modal" id="doneModal">
+        <div class="modal-box" style="max-width: 760px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #f1f5f9; padding-bottom:10px; margin-bottom:12px;">
+                <h3>✅ 已完工歷史紀錄</h3>
+                <button onclick="closeDoneModal()" style="padding:4px 10px; cursor:pointer; border-radius:6px; border:1px solid #cbd5e1;">✕ 關閉</button>
+            </div>
+            <div style="margin-bottom: 12px;">
+                <input type="text" id="done_search" oninput="filterDoneOrders(this.value)"
+                       placeholder="🔍 輸入單號、員編、姓名、廠域或機台名稱搜尋紀錄..."
+                       style="padding: 9px 12px; font-size: 14px; background: #f8fafc; border: 1px solid #94a3b8;">
+            </div>
+            <div id="doneOrderList" style="max-height: 60vh; overflow-y: auto; padding-right: 4px;">載入中...</div>
+        </div>
+    </div>
+
+    <script src="/app.js?v=46"></script>
 </body>
 </html>
+
