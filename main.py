@@ -277,90 +277,63 @@ def upload_after_photo(order_id: int, file: UploadFile = File(...), db: Session 
     order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="找不到該工單")
-        photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_AFTER")
-        order.after_photo_url = photo_url
-        db.commit()
-        return {"message": "完工照片上傳成功", "after_photo_url": photo_url}
+    photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_AFTER")
+    order.after_photo_url = photo_url
+    db.commit()
+    return {"message": "完工照片上傳成功", "after_photo_url": photo_url}
 
-        @app.get("/api/orders")
-        def list_work_orders(db: Session = Depends(get_db)):
-            return db.query(models.WorkOrder).order_by(
-                models.WorkOrder.created_at.desc()
-            ).all()
+@app.get("/api/orders")
+def list_work_orders(db: Session = Depends(get_db)):
+    return db.query(models.WorkOrder).order_by(models.WorkOrder.created_at.desc()).all()
 
-        @app.patch("/api/orders/{order_id}/assign")
-        def assign_work_order(
-            order_id: int,
-            assign_in: OrderAssign,
-            db: Session = Depends(get_db)
-        ):
-            order = db.query(models.WorkOrder).filter(
-                models.WorkOrder.id == order_id
-            ).first()
+@app.patch("/api/orders/{order_id}/assign")
+def assign_work_order(order_id: int, assign_in: OrderAssign, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    order.assignee_id = assign_in.assignee_id
+    order.status = models.OrderStatus.IN_PROGRESS
+    db.commit()
+    return order
 
-        if not order:
-            raise HTTPException(status_code=404, detail="找不到該工單")
-        order.assignee_id = assign_in.assignee_id
-        order.status = models.OrderStatus.IN_PROGRESS
-        db.commit()
-        return order
+@app.post("/api/orders/{order_id}/logs/start")
+def start_work_log(order_id: int, log_in: WorkLogStart, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    active_log = db.query(models.WorkLog).filter(
+        models.WorkLog.work_order_id == order_id,
+        models.WorkLog.worker_id == log_in.worker_id,
+        models.WorkLog.end_time.is_(None)
+    ).first()
+    if active_log:
+        raise HTTPException(status_code=400, detail="已有進行中的計時紀錄，請先結束")
+    new_log = models.WorkLog(
+        work_order_id=order_id,
+        worker_id=log_in.worker_id,
+        start_time=datetime.now(timezone.utc),
+        action_note=log_in.action_note
+    )
+    order.status = models.OrderStatus.IN_PROGRESS
+    db.add(new_log)
+    db.commit()
+    db.refresh(new_log)
+    return new_log
 
-        @app.post("/api/orders/{order_id}/logs/start")
-        def start_work_log(
-            order_id: int,
-            log_in: WorkLogStart,
-            db: Session = Depends(get_db)
-        ):
-            order = db.query(models.WorkOrder).filter(
-                models.WorkOrder.id == order_id
-            ).first()
-
-        if not order:
-            raise HTTPException(status_code=404, detail="找不到該工單")
-        active_log = db.query(models.WorkLog).filter(
-            models.WorkLog.work_order_id == order_id,
-            models.WorkLog.worker_id == log_in.worker_id,
-            models.WorkLog.end_time.is_(None)
-        ).first()
-        if active_log:
-            raise HTTPException(status_code=400, detail="已有進行中的計時紀錄，請先結束")
-        new_log = models.WorkLog(
-            work_order_id=order_id,
-            worker_id=log_in.worker_id,
-            start_time=datetime.now(timezone.utc),
-            action_note=log_in.action_note
-        )
-        order.status = models.OrderStatus.IN_PROGRESS
-        db.add(new_log)
-        db.commit()
-        db.refresh(new_log)
-        return new_log
-
-        @app.post("/api/logs/{log_id}/end")
-        def end_work_log(
-            log_id: int,
-            end_in: WorkLogEnd,
-            db: Session = Depends(get_db)
-        ):
-            log = db.query(models.WorkLog).filter(models.WorkLog.id == log_id).first()
-
-        if not log:
-            raise HTTPException(status_code=404, detail="找不到該報工紀錄")
-        if log.end_time is not None:
-            raise HTTPException(status_code=400, detail="該筆報工已經結束")
-        now = datetime.now(timezone.utc)
-        log.end_time = now
-        diff_seconds = (now - log.start_time).total_seconds()
-        log.duration_minutes = max(1, round(diff_seconds / 60))
-        log.action_note = end_in.action_note
-        if end_in.mark_order_done:
-            log.work_order.status = models.OrderStatus.DONE
+@app.post("/api/logs/{log_id}/end")
+def end_work_log(log_id: int, end_in: WorkLogEnd, db: Session = Depends(get_db)):
+    log = db.query(models.WorkLog).filter(models.WorkLog.id == log_id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="找不到該報工紀錄")
+    if log.end_time is not None:
+        raise HTTPException(status_code=400, detail="該筆報工已經結束")
+    now = datetime.now(timezone.utc)
+    log.end_time = now
+    diff_seconds = (now - log.start_time).total_seconds()
+    log.duration_minutes = max(1, round(diff_seconds / 60))
+    log.action_note = end_in.action_note
+    if end_in.mark_order_done:
+        log.work_order.status = models.OrderStatus.DONE
         log.work_order.completed_at = now
-        db.commit()
-        return log
-
-    @app.get("/api/orders")
-    def list_work_orders(db: Session = Depends(get_db)):
-        return db.query(models.WorkOrder).order_by(
-            models.WorkOrder.created_at.desc()
-        ).all()
+    db.commit()
+    return log
