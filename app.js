@@ -7,7 +7,7 @@ const rlMap = { USER: '一般同仁', STAFF: '總務人員', ADMIN: '主管' };
 const equipmentData = {
     "生產機台": {
         "本廠": ["MALS-01 雷射切割機", "MALS-16 集塵器", "MALS-03 空壓機", "MALS-07 固定式起重機", "MALS-08 固定式起重機","MALS-09 吊掛用具","MALS-10 吊掛用具","MALS-11 高壓氣體鋼瓶及管路","MALS-17 光纖雷射加工機","MALS-18 自動倉儲控制系統","LT01 堆高機","DC07 水廉式水冷扇","MASF-01 折床機","MASF-02 折床機","MASF-06 折床機","MASF-09 自動折床機","MASF-011 液壓鉚釘機","LT02 堆高機","DC01 水廉式水冷扇","MASF-04 雷射光纖切管機","MASF-15 雷射光纖切管機","MASF-10 集塵機","MASF-07 固定式起重機","MASF-08 吊掛用具","MASF-16 集塵機","DC-08 水簾式水冷扇"],
-        "焊接廠": ["MAAR1-01 氬銲機-日製", "MAAR1-02 氬銲機-日製", "MAAR1-03 氬銲機-日製", "MAAR1-04 氬銲機-日製", "MAAR1-05 氬銲機-日製", "MAAR1-06 氬銲機-日製", "MAAR1-07 氬銲機-日製", "MAAR1-08 氬銲機-日製", "MAAR1-10 氬銲機-台製(半自動焊接)", "MAAR1-11 氬銲機-台製(直線焊接)", "MAAR1-12 機械手臂"],
+        "焊接廠": ["MAAR1-01 氬銲機-日製", "MAAR1-02 氬銲機-日製", "MAAR1-03 氬銲機-日製","MAAR1-04 氬銲機-日製","MAAR1-05 氬銲機-日製","MAAR1-06 氬銲機-日製","MAAR1-07 氬銲機-日製","MAAR1-08 氬銲機-日製","MAAR1-10 氬銲機-台製(半自動焊接)","MAAR1-11 氬銲機-台製(直線焊接)","MAAR1-12 機械手臂","MAAR1-13 空壓點焊機-台製","MAAR1-16 固定式起重機","MAAR1-17 吊掛手臂","MAAR1-18 高壓氣體特定設備","MAAR1-19 手持激光焊接機","MAAR1-20 雙驅雷射焊接機","MASF-03 植釘機","DC05 水簾式水冷扇","DC09 水簾式水冷扇","MAAR1-21 雷射精密補膜機","MAAR2-01 氬銲機-台製","MAAR2-02 氬銲機-日製","MAAR2-03 氬銲機-台製","MAAR2-04 氬銲機-台製","MAAR2-05 氬銲機-台製","MAAR2-06 氬銲機-台製","MAAR2-07 氬銲機-日製","MAAR2-08 焊接機","MACO2-01 CO2焊接機","MACO2-02 CO2焊接機","MACO2-03 CO2焊接機","MACO2-04 數位式電漿切割機","MACO2-05 機械式手臂","MACO2-06 油壓整平機","MACO2-07 CO2焊接機","MACO2-08 機械式手臂","MACO2-09 數位變頻式CO2焊機S-2","MACO2-10 立式半自動焊接專用機","MACO2-11 數位變頻式CO2焊機","MACO2-12 空壓機","MACO2-15 固定式起重機","MACO2-16 吊掛用具","MACO2-17 固定式起重機","MACO2-18 吊掛用具","MACO2-19 氧氣/乙炔熔接裝置","MACO2-20 CO2焊接機","MACO2-21 CO2焊接機","MACO2-22 CO2焊接機","MACO2-23 懸吊式點焊機-變頻直流","MACO2-24 手持連續雷射焊接機","MACO2-01 CO2焊接機"],
         "組立廠": ["氣動鎖附線 #1", "測試機台 A", "包裝輸送帶", "自動貼標機"],
         "大倉": ["電動堆高機 #1", "電動堆高機 #2", "油壓拖板車", "打包機"],
         "美港廠": ["CNC 加工機 #1", "CNC 加工機 #2", "雷射切割機", "折床 #1"],
@@ -40,6 +40,7 @@ const equipmentData = {
 };
 
 function updateMachineList() {
+    const searchBox = document.getElementById('machine_search'); if (searchBox) searchBox.value = '';
     const category = document.getElementById('category').value;
     const site = document.getElementById('site_area').value;
     const box = document.getElementById('machine_box');
@@ -67,6 +68,17 @@ function updateMachineList() {
     }
     box.style.display = 'block';
 }
+// 即時過濾顯示的機台選項
+function filterMachineCheckboxes(keyword) {
+    const kw = keyword.trim().toLowerCase();
+    const labels = document.querySelectorAll('#machine_list .cb-item');
+    labels.forEach(label => {
+        const text = label.innerText.toLowerCase();
+        label.style.display = text.includes(kw) ? 'flex' : 'none';
+    });
+}
+
+
 
 function openEmp() {
     document.getElementById('empModal').style.display = 'flex';
