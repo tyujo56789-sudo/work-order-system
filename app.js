@@ -205,7 +205,7 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
     }
 });
 
-async function loadOrders() {
+aasync function loadOrders() {
     const res = await fetch('/api/orders');
     const orders = await res.json();
     const list = document.getElementById('orderList');
@@ -216,28 +216,29 @@ async function loadOrders() {
     list.innerHTML = orders.map(function(o) {
         var beforeHtml = o.before_photo_url ? '<a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a>' : '';
         var afterHtml = o.after_photo_url ? '<a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a>' : '';
-return '' +
-'' +
-'' + o.order_number + ' ｜ [' + o.category + '] ' + o.machine_name + '' +
-'' + (stMap[o.status] || o.status) + '' +
-'' +
-'' +
-'申請：' + o.requester_name + ' (' + o.requester_emp_code + ')' +
-'單位：' + o.department + '' +
-'廠域：' + o.site_area + '' +
-'設備：' + o.machine_name + '' +
-'' +
-'狀況：' + o.condition_status + '' +
-'' + beforeHtml + afterHtml + '' +
-'' +
-'派工' +
-'開始計時' +
-'結束/完工' +
-'上傳完工照' +
-'' +
-'';
-}).join('');
+        return '<div class="card">' +
+            '<div class="card-top">' +
+                '<b>' + o.order_number + ' ｜ [' + o.category + '] ' + o.machine_name + '</b>' +
+                '<span class="badge badge-' + o.status + '">' + (stMap[o.status] || o.status) + '</span>' +
+            '</div>' +
+            '<div class="info-box">' +
+                '<div>👤 申請：' + o.requester_name + ' (' + o.requester_emp_code + ')</div>' +
+                '<div>🏢 單位：' + o.department + '</div>' +
+                '<div>🗺️ 廠域：' + o.site_area + '</div>' +
+                '<div>⚙️ 設備：' + o.machine_name + '</div>' +
+            '</div>' +
+            '<div style="font-size:13px;">⚠️ 狀況：' + o.condition_status + '</div>' +
+            '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
+            '<div class="actions">' +
+                '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">👷 派工</button>' +
+                '<button class="btn-sm" style="background:#059669;" onclick="startW(' + o.id + ')">▶️ 開始計時</button>' +
+                '<button class="btn-sm" style="background:#e11d48;" onclick="endW()">⏹️ 結束/完工</button>' +
+                '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
 }
+
 document.getElementById('orderForm').addEventListener('submit', async function(e) {
 e.preventDefault();
     const categoryVal = document.getElementById('category').value;
