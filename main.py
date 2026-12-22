@@ -13,7 +13,6 @@ from sqlalchemy.orm import sessionmaker, Session
 
 import models
 
-# 1. 自動判斷雲端 PostgreSQL 或本機 SQLite（解決 check_same_thread 報錯）
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test_work_order.db")
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
@@ -59,9 +58,6 @@ def get_db():
     finally:
         db.close()
 
-# ==========================================
-# Pydantic 資料結構
-# ==========================================
 class UserCreate(BaseModel):
     employee_code: str
     name: str
@@ -113,9 +109,6 @@ def save_uploaded_image(file: UploadFile, prefix: str) -> str:
         shutil.copyfileobj(file.file, buffer)
     return f"/uploads/{safe_filename}"
 
-# ==========================================
-# 1. 員工名冊管理 & 三欄式 Excel 匯入 API
-# ==========================================
 @app.get("/api/users")
 def list_users(db: Session = Depends(get_db)):
     return db.query(models.User).order_by(models.User.employee_code.asc()).all()
@@ -239,9 +232,6 @@ async def import_users_excel(file: UploadFile = File(...), db: Session = Depends
         db.rollback()
         raise HTTPException(status_code=500, detail=f"伺服器讀取 Excel 發生錯誤：{str(e)}")
 
-# ==========================================
-# 2. 工單與照片上傳 API
-# ==========================================
 @app.post("/api/orders")
 def create_work_order(order_in: OrderCreate, db: Session = Depends(get_db)):
     emp_code = order_in.requester_emp_code.strip().upper()
@@ -278,67 +268,93 @@ def upload_before_photo(order_id: int, file: UploadFile = File(...), db: Session
     if not order:
         raise HTTPException(status_code=404, detail="找不到該工單")
     photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_BEFORE")
-order.before_photo_url = photo_url
-db.commit()
-return {"message": "報修照片上傳成功", "before_photo_url": photo_url}
+    order.before_photo_url = photo_url
+    db.commit()
+    return {"message": "報修照片上傳成功", "before_photo_url": photo_url}
+
 @app.post("/api/orders/{order_id}/upload-after")
 def upload_after_photo(order_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
-order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
-if not order:
-raise HTTPException(status_code=404, detail="找不到該工單")
-photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_AFTER")
-order.after_photo_url = photo_url
-db.commit()
-return {"message": "完工照片上傳成功", "after_photo_url": photo_url}
-@app.get("/api/orders")
-def list_work_orders(db: Session = Depends(get_db)):
-return db.query(models.WorkOrder).order_by(models.WorkOrder.created_at.desc()).all()
-@app.patch("/api/orders/{order_id}/assign")
-def assign_work_order(order_id: int, assign_in: OrderAssign, db: Session = Depends(get_db)):
-order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
-if not order:
-raise HTTPException(status_code=404, detail="找不到該工單")
-order.assignee_id = assign_in.assignee_id
-order.status = models.OrderStatus.IN_PROGRESS
-db.commit()
-return order
-@app.post("/api/orders/{order_id}/logs/start")
-def start_work_log(order_id: int, log_in: WorkLogStart, db: Session = Depends(get_db)):
-order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
-if not order:
-raise HTTPException(status_code=404, detail="找不到該工單")
-active_log = db.query(models.WorkLog).filter(
-models.WorkLog.work_order_id == order_id,
-models.WorkLog.worker_id == log_in.worker_id,
-models.WorkLog.end_time.is_(None)
-).first()
-if active_log:
-raise HTTPException(status_code=400, detail="已有進行中的計時紀錄，請先結束")
-new_log = models.WorkLog(
-work_order_id=order_id,
-worker_id=log_in.worker_id,
-start_time=datetime.now(timezone.utc),
-action_note=log_in.action_note
-)
-order.status = models.OrderStatus.IN_PROGRESS
-db.add(new_log)
-db.commit()
-db.refresh(new_log)
-return new_log
-@app.post("/api/logs/{log_id}/end")
-def end_work_log(log_id: int, end_in: WorkLogEnd, db: Session = Depends(get_db)):
-log = db.query(models.WorkLog).filter(models.WorkLog.id == log_id).first()
-if not log:
-raise HTTPException(status_code=404, detail="找不到該報工紀錄")
-if log.end_time is not None:
-raise HTTPException(status_code=400, detail="該筆報工已經結束")
-now = datetime.now(timezone.utc)
-log.end_time = now
-diff_seconds = (now - log.start_time).total_seconds()
-log.duration_minutes = max(1, round(diff_seconds / 60))
-log.action_note = end_in.action_note
-if end_in.mark_order_done:
-log.work_order.status = models.OrderStatus.DONE
-log.work_order.completed_at = now
-db.commit()
-return log
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+        photo_url = save_uploaded_image(file, prefix=f"{order.order_number}_AFTER")
+        order.after_photo_url = photo_url
+        db.commit()
+        return {"message": "完工照片上傳成功", "after_photo_url": photo_url}
+
+        @app.get("/api/orders")
+        def list_work_orders(db: Session = Depends(get_db)):
+            return db.query(models.WorkOrder).order_by(
+                models.WorkOrder.created_at.desc()
+            ).all()
+
+        @app.patch("/api/orders/{order_id}/assign")
+        def assign_work_order(
+            order_id: int,
+            assign_in: OrderAssign,
+            db: Session = Depends(get_db)
+        ):
+            order = db.query(models.WorkOrder).filter(
+                models.WorkOrder.id == order_id
+            ).first()
+
+        if not order:
+            raise HTTPException(status_code=404, detail="找不到該工單")
+        order.assignee_id = assign_in.assignee_id
+        order.status = models.OrderStatus.IN_PROGRESS
+        db.commit()
+        return order
+
+        @app.post("/api/orders/{order_id}/logs/start")
+        def start_work_log(
+            order_id: int,
+            log_in: WorkLogStart,
+            db: Session = Depends(get_db)
+        ):
+            order = db.query(models.WorkOrder).filter(
+                models.WorkOrder.id == order_id
+            ).first()
+
+        if not order:
+            raise HTTPException(status_code=404, detail="找不到該工單")
+        active_log = db.query(models.WorkLog).filter(
+            models.WorkLog.work_order_id == order_id,
+            models.WorkLog.worker_id == log_in.worker_id,
+            models.WorkLog.end_time.is_(None)
+        ).first()
+        if active_log:
+            raise HTTPException(status_code=400, detail="已有進行中的計時紀錄，請先結束")
+        new_log = models.WorkLog(
+            work_order_id=order_id,
+            worker_id=log_in.worker_id,
+            start_time=datetime.now(timezone.utc),
+            action_note=log_in.action_note
+        )
+        order.status = models.OrderStatus.IN_PROGRESS
+        db.add(new_log)
+        db.commit()
+        db.refresh(new_log)
+        return new_log
+
+        @app.post("/api/logs/{log_id}/end")
+        def end_work_log(
+            log_id: int,
+            end_in: WorkLogEnd,
+            db: Session = Depends(get_db)
+        ):
+            log = db.query(models.WorkLog).filter(models.WorkLog.id == log_id).first()
+
+        if not log:
+            raise HTTPException(status_code=404, detail="找不到該報工紀錄")
+        if log.end_time is not None:
+            raise HTTPException(status_code=400, detail="該筆報工已經結束")
+        now = datetime.now(timezone.utc)
+        log.end_time = now
+        diff_seconds = (now - log.start_time).total_seconds()
+        log.duration_minutes = max(1, round(diff_seconds / 60))
+        log.action_note = end_in.action_note
+        if end_in.mark_order_done:
+            log.work_order.status = models.OrderStatus.DONE
+        log.work_order.completed_at = now
+        db.commit()
+        return log
