@@ -224,14 +224,12 @@ async function loadOrders() {
             const beforeHtml = o.before_photo_url ? '<div><div style="font-size:11px; color:#64748b;">報修前：</div><a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a></div>' : '';
             const afterHtml = o.after_photo_url ? '<div><div style="font-size:11px; color:#15803d;">完工後：</div><a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a></div>' : '';
 
-            // 將系統 UTC 時間轉換為台灣在地時間顯示
             let completedHtml = '';
             if (o.completed_at) {
-                if (o.completed_at) {
-    const hasTz = o.completed_at.endsWith('Z') || o.completed_at.includes('+');
-    const dt = new Date(hasTz ? o.completed_at : o.completed_at + 'Z');
-
-                const twTime = dt.toLocaleString('zh-TW', {
+                const str = String(o.completed_at);
+                const hasTz = str.endsWith('Z') || str.indexOf('+') !== -1;
+                const dt = new Date(hasTz ? str : str + 'Z');
+                const twTime = isNaN(dt.getTime()) ? str : dt.toLocaleString('zh-TW', {
                     timeZone: 'Asia/Taipei',
                     year: 'numeric',
                     month: '2-digit',
@@ -243,7 +241,6 @@ async function loadOrders() {
                 completedHtml = '<div style="margin-top:6px; font-size:13px; color:#15803d; font-weight:bold;">✅ 完工時間：' + twTime + '</div>';
             }
 
-            // 未完工時顯示「結束/完工」與「上傳完工照」；已完工後仍可補傳或更新完工照
             const doneBtn = (o.status !== 'DONE')
                 ? '<button class="btn-sm" style="background:#e11d48;" onclick="endW(' + o.id + ')">⏹️ 結束/完工</button>'
                 : '';
@@ -270,6 +267,7 @@ async function loadOrders() {
         list.innerHTML = '<p style="color:#dc2626;">載入清單發生錯誤：' + err.message + '</p>';
     }
 }
+
 
 
 
