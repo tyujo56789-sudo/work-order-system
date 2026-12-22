@@ -87,6 +87,19 @@ function openEmp() {
 function closeEmp() {
     document.getElementById('empModal').style.display = 'none';
 }
+function openDoneModal() {
+    const modal = document.getElementById('doneModal');
+    if (modal) modal.style.display = 'flex';
+    const searchBox = document.getElementById('done_search');
+    if (searchBox) searchBox.value = '';
+    loadOrders();
+}
+
+function closeDoneModal() {
+    const modal = document.getElementById('doneModal');
+    if (modal) modal.style.display = 'none';
+}
+
 
 async function loadUsers() {
     const res = await fetch('/api/users');
