@@ -238,9 +238,9 @@ async function loadOrders() {
                 '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
                 '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
                 '<div class="actions">' +
-                    '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">👷 派工</button>' +
-                    '<button class="btn-sm" style="background:#059669;" onclick="startW(' + o.id + ')">▶️ 開始計時</button>' +
-                    '<button class="btn-sm" style="background:#e11d48;" onclick="endW()">⏹️ 結束/完工</button>' +
+                    '<button class="btn-sm" style="background:#4f46e5;" onclick="assign(' + o.id + ')">派工</button>' +
+                    '<button class="btn-sm" style="background:#059669;" onclick="startW(' + o.id + ')">開始計時</button>' +
+                    '<button class="btn-sm" style="background:#e11d48;" onclick="endW()">結束/完工</button>' +
                     '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>' +
                 '</div>' +
             '</div>';
