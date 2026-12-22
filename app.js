@@ -11,7 +11,7 @@ const equipmentData = {
         "錫安廠": ["堆高機"]
     },
     "水電修繕": {
-        "本廠": ["辦公室燈具/插座", "茶水間/廁所水電", "配電盤跳電"],
+        "本廠": [],
         "焊接廠": ["廠房高天井燈不亮", "動力電源箱異常", "焊接冷卻水管漏水", "洗手台排水阻塞"],
         "組立廠": ["作業線照明燈管", "工業壁扇/吊扇故障", "空壓氣管漏氣", "茶水間/廁所漏水"],
         "大倉": ["倉庫走道照明", "電動鐵捲門馬達/開關", "堆高機充電樁異常", "消防水管滲水"],
@@ -45,17 +45,18 @@ function updateMachineList() {
     const list = document.getElementById('machine_list');
     const title = document.getElementById('machine_box_title');
 
-    if (!category || !site) {
+    // 只有當分類為「生產機台」且已選擇「廠域」時，才顯示複選窗格
+    if (category !== "生產機台" || !site) {
         box.style.display = 'none';
         list.innerHTML = '';
         return;
     }
 
-    const items = (equipmentData[category] && equipmentData[category][site]) ? equipmentData[category][site] : [];
-    title.innerText = '請勾選【' + site + ' - ' + category + '】項目（共 ' + items.length + ' 項，可複選）：';
+    const items = (equipmentData["生產機台"] && equipmentData["生產機台"][site]) ? equipmentData["生產機台"][site] : [];
+    title.innerText = '請勾選【' + site + ' - 生產機台】項目（共 ' + items.length + ' 項，可複選）：';
 
     if (items.length === 0) {
-        list.innerHTML = '<span style="font-size:12px; color:#64748b; padding:4px;">此分類尚無預設項目，請直接在下方欄位輸入</span>';
+        list.innerHTML = '<span style="font-size:12px; color:#64748b; padding:4px;">此廠域尚無預設機台，請直接在下方欄位輸入</span>';
     } else {
         list.innerHTML = items.map(function(m) {
             return '<label class="cb-item">' +
@@ -239,13 +240,21 @@ return '' +
 }
 document.getElementById('orderForm').addEventListener('submit', async function(e) {
 e.preventDefault();
-const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(function(cb) { return cb.value; });
-const otherMachine = document.getElementById('other_machine').value.trim();
-if (otherMachine) checkedMachines.push(otherMachine);
-if (checkedMachines.length === 0) {
-alert('請至少勾選一項報修設備，或在補充欄填寫名稱！');
-return;
-}
+    const categoryVal = document.getElementById('category').value;
+    let finalMachineName = categoryVal; // 若為水電/空調/庶務，預設直接帶入分類名稱
+
+    if (categoryVal === "生產機台") {
+        const checkedMachines = Array.from(document.querySelectorAll('input[name="machine_cb"]:checked')).map(function(cb) { return cb.value; });
+        const otherMachine = document.getElementById('other_machine').value.trim();
+        if (otherMachine) checkedMachines.push(otherMachine);
+
+        if (checkedMachines.length === 0) {
+            alert('請至少勾選一項報修機台，或在補充欄填寫名稱！');
+            return;
+        }
+        finalMachineName = checkedMachines.join('、');
+    }
+
 const res = await fetch('/api/orders', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
@@ -254,7 +263,8 @@ requester_emp_code: document.getElementById('emp_code').value,
 requester_name: document.getElementById('emp_name').value,
 department: document.getElementById('department').value,
 site_area: document.getElementById('site_area').value,
-machine_name: checkedMachines.join('、'),
+    machine_name: finalMachineName,
+
 category: document.getElementById('category').value,
 condition_status: document.getElementById('condition_status').value
 })
