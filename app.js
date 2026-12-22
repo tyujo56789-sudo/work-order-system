@@ -227,8 +227,10 @@ async function loadOrders() {
             // 將系統 UTC 時間轉換為台灣在地時間顯示
             let completedHtml = '';
             if (o.completed_at) {
-                const utcStr = o.completed_at.endsWith('Z') ? o.completed_at : o.completed_at + 'Z';
-                const dt = new Date(utcStr);
+                if (o.completed_at) {
+    const hasTz = o.completed_at.endsWith('Z') || o.completed_at.includes('+');
+    const dt = new Date(hasTz ? o.completed_at : o.completed_at + 'Z');
+
                 const twTime = dt.toLocaleString('zh-TW', {
                     timeZone: 'Asia/Taipei',
                     year: 'numeric',
