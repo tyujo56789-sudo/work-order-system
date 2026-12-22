@@ -356,27 +356,26 @@ async function startW(id) {
     }
 }
 
-async function endW() {
-    const l = prompt('請輸入要結束的【報工紀錄編號】：');
-    if (!l) return;
-    const n = prompt('請輸入處理說明：', '已完成修繕');
+async function endW(orderId) {
+    const n = prompt('請輸入處理說明（確認後即完成結案）：', '已完成修繕');
     if (!n) return;
-    const res = await fetch('/api/logs/' + l + '/end', {
+    const res = await fetch('/api/orders/' + orderId + '/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             action_note: n,
-            mark_order_done: confirm('是否標記為已完工？')
+            mark_order_done: true
         })
     });
     const d = await res.json();
     if (res.ok) {
-        alert('完工結算！工時：' + d.duration_minutes + ' 分鐘');
+        alert('✅ ' + d.message);
         loadOrders();
     } else {
-        alert(d.detail);
+        alert('❌ ' + (d.detail || '操作失敗'));
     }
 }
+
 
 function upAfter(id) {
     const inp = document.createElement('input');

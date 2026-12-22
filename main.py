@@ -337,3 +337,20 @@ def end_work_log(log_id: int, end_in: WorkLogEnd, db: Session = Depends(get_db))
         log.work_order.completed_at = now
     db.commit()
     return log
+
+
+@app.post("/api/orders/{order_id}/complete")
+def complete_order_directly(
+    order_id: int,
+    end_in: WorkLogEnd,
+    db: Session = Depends(get_db)
+):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+
+    now = datetime.now(timezone.utc)
+    order.status = models.OrderStatus.DONE
+    order.completed_at = now
+    db.commit()
+    return {"message": "已成功標記為已完工！"}
