@@ -246,6 +246,7 @@ function renderOrderCard(o) {
         ? '<button class="btn-sm" style="background:#e11d48;" onclick="endW(' + o.id + ')">⏹️ 結束/完工</button>'
         : '';
     const photoBtn = '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>';
+    const delBtn = '<button class="btn-sm" style="background:#64748b;" onclick="delOrder(' + o.id + ', \'' + (o.order_number || '') + '\')">🗑️ 刪除</button>';
 
     return '<div class="card done-card-item">' +
         '<div class="card-top">' +
@@ -261,7 +262,7 @@ function renderOrderCard(o) {
         '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
         completedHtml +
         '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
-        '<div class="actions">' + doneBtn + photoBtn + '</div>' +
+        '<div class="actions">' + doneBtn + photoBtn + delBtn + '</div>' +
     '</div>';
 }
 
@@ -440,3 +441,15 @@ function upAfter(id) {
 }
 
 loadOrders();
+async function delOrder(id, orderNum) {
+    if (!confirm('⚠️ 確定要永久刪除工單【' + orderNum + '】嗎？刪除後無法復原！')) {
+        return;
+    }
+    const res = await fetch('/api/orders/' + id, { method: 'DELETE' });
+    if (res.ok) {
+        alert('🗑️ 已成功刪除工單！');
+        loadOrders();
+    } else {
+        alert('❌ 刪除失敗，請稍後再試');
+    }
+}

@@ -354,3 +354,11 @@ def complete_order_directly(
     order.completed_at = now
     db.commit()
     return {"message": "已成功標記為已完工！"}
+@app.delete("/api/orders/{order_id}")
+def delete_work_order(order_id: int, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="找不到該工單")
+    db.delete(order)
+    db.commit()
+    return {"message": "工單已刪除"}
