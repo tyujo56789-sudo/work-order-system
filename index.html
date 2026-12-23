@@ -49,8 +49,8 @@
     <div class="navbar">
         <h1>🛠️ 總務報修與報工系統</h1>
         <div class="nav-btns">
-            <button class="btn-nav" style="background:#0284c7; border-color:#38bdf8;" onclick="openDoneModal()">✅ 已完工紀錄</button>
-            <button class="btn-nav btn-emp" onclick="openEmp()">👥 員工名單管理</button>
+            <button class="btn-nav" style="background:#0284c7; border-color:#38bdf8;" onclick="openDoneModal()">已完工紀錄</button>
+            <button class="btn-nav btn-emp" onclick="openEmp()">員工名單管理</button>
             <button class="btn-nav" onclick="loadOrders()">🔄 重新整理</button>
         </div>
     </div>
@@ -58,7 +58,7 @@
     <div class="container">
         <!-- 左側面板 -->
         <div class="panel">
-            <h2>📝 提交報修單</h2>
+            <h2>提交報修單</h2>
             <form id="orderForm">
                 <div class="row">
                     <div class="group"><label>員工編號 <span class="hint">(如 EMP001)</span></label><input type="text" id="emp_code" required></div>
@@ -104,13 +104,13 @@
 
                 <div class="group"><label>報修狀況（故障現象）</label><textarea id="condition_status" rows="3" required></textarea></div>
                 <div class="group"><label>上傳報修照片</label><input type="file" id="before_photo" accept="image/*"></div>
-                <button type="submit" class="btn-submit">🚀 送出報修申請</button>
+                <button type="submit" class="btn-submit">送出報修申請</button>
             </form>
         </div>
 
         <!-- 右側面板（只顯示待處理工單） -->
         <div class="panel">
-            <h2>📋 待處理與進行中工單</h2>
+            <h2>待處理與進行中工單</h2>
             <div id="orderList">載入中...</div>
         </div>
     </div>
@@ -119,24 +119,24 @@
     <div class="modal" id="empModal">
         <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h3>👥 員工名單管理</h3>
+                <h3>員工名單管理</h3>
                 <button onclick="closeEmp()" style="padding:4px 10px; cursor:pointer;">✕ 關閉</button>
             </div>
             <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:12px; border-radius:8px; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <strong style="font-size:13px; color:#065f46;">📊 Excel 批量匯入：</strong>
+                    <strong style="font-size:13px; color:#065f46;">Excel匯入：</strong>
                     <input type="file" id="excel_file" accept=".xlsx" style="width:auto; padding:4px; font-size:12px; background:white;">
-                    <button type="button" class="btn-sm" style="background:#059669;" onclick="importExcel()">⬆️ 開始匯入</button>
+                    <button type="button" class="btn-sm" style="background:#059669;" onclick="importExcel()">⬆開始匯入</button>
                 </div>
-                <a href="/api/users/template/excel" style="font-size:12px; color:#047857; font-weight:bold; text-decoration:underline;">📥 下載 Excel 範本</a>
+                <a href="/api/users/template/excel" style="font-size:12px; color:#047857; font-weight:bold; text-decoration:underline;">下載 Excel 範本</a>
             </div>
 
             <form id="addEmpForm" class="emp-form">
-                <input type="text" id="n_code" placeholder="員編(EMP005)" required>
+                <input type="text" id="n_code" placeholder="員編(0001)" required>
                 <input type="text" id="n_name" placeholder="姓名" required>
                 <input type="text" id="n_dept" placeholder="單位" required>
                 <select id="n_role">
-                    <option value="USER">一般同仁</option>
+                    <option value="USER">組員</option>
                     <option value="STAFF">總務人員</option>
                     <option value="ADMIN">主管</option>
                 </select>

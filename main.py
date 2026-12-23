@@ -30,10 +30,7 @@ def init_default_data():
     db = SessionLocal()
     if db.query(models.User).count() == 0:
         db.add_all([
-            models.User(employee_code="EMP001", name="林雅婷", department="業務部", role=models.UserRole.USER),
-            models.User(employee_code="EMP002", name="陳志明", department="總務部", role=models.UserRole.STAFF),
-            models.User(employee_code="EMP003", name="張家豪", department="製造部", role=models.UserRole.USER),
-            models.User(employee_code="EMP004", name="王美玲", department="管理部", role=models.UserRole.ADMIN),
+            models.User(employee_code="0001", name="張宏年", department="總經理室", role=models.UserRole.USER),
         ])
         db.commit()
     db.close()
@@ -163,9 +160,6 @@ def download_user_template():
     ws = wb.active
     ws.title = "員工名單"
     ws.append(["員編", "姓名", "部門"])
-    ws.append(["EMP005", "黃志偉", "製造部"])
-    ws.append(["EMP006", "蔡佳蓉", "總務部"])
-    ws.append(["EMP007", "劉建宏", "管理部"])
 
     stream = io.BytesIO()
     wb.save(stream)
