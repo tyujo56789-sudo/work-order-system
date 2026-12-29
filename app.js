@@ -478,7 +478,7 @@ function addContactRow(personVal, phoneVal) {
     const row = document.createElement('div');
     row.className = 'v-contact-row';
     row.style.cssText = 'display:grid; grid-template-columns: 1fr 1.3fr auto; gap:8px; align-items:center;';
-    row.innerHTML = '<input type="text" class="vc-person" placeholder="聯絡人 (如: 山青)" value="' + (personVal || '') + '" style="background:white; padding:6px 8px; font-size:13px;">' +
+    row.innerHTML = '<input type="text" class="vc-person" placeholder="聯絡人副" value="' + (personVal || '') + '" style="background:white; padding:6px 8px; font-size:13px;">' +
         '<input type="text" class="vc-phone" placeholder="電話 / 手機 (必填)" value="' + (phoneVal || '') + '" required style="background:white; padding:6px 8px; font-size:13px;">' +
         '<button type="button" onclick="removeContactRow(this)" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:12px;">✕</button>';
     container.appendChild(row);
