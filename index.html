@@ -185,17 +185,26 @@
 
         <!-- 新增廠商表單 -->
                 <!-- 新增 / 編輯廠商共用表單 -->
-        <form id="addVendorForm" style="display:grid; grid-template-columns: 1.2fr 0.8fr 1.1fr 1fr auto; gap:8px; margin-bottom:12px; background:#fffbeb; padding:10px; border-radius:8px; border:1px solid #fde68a;">
+                <!-- 新增 / 編輯廠商共用表單（支援多位聯絡人與電話） -->
+        <form id="addVendorForm" style="margin-bottom:12px; background:#fffbeb; padding:12px; border-radius:8px; border:1px solid #fde68a;">
             <input type="hidden" id="v_edit_id" value="">
-            <input type="text" id="v_name" placeholder="廠商名稱 (必填)" required style="background:white;">
-            <input type="text" id="v_contact" placeholder="聯絡人" style="background:white;">
-            <input type="text" id="v_phone" placeholder="電話/手機 (必填)" required style="background:white;">
-            <input type="text" id="v_cat" placeholder="負責項目 (如水電)" style="background:white;">
-            <div style="display:flex; gap:4px;">
-                <button type="submit" id="v_submit_btn" class="btn-sm" style="background:#d97706;">＋新增</button>
-                <button type="button" id="v_cancel_btn" class="btn-sm" style="background:#64748b; display:none;" onclick="cancelEditVendor()">取消</button>
+            <div style="display:grid; grid-template-columns: 1.2fr 1fr auto; gap:8px; margin-bottom:8px;">
+                <input type="text" id="v_name" placeholder="廠商名稱 (必填)" required style="background:white;">
+                <input type="text" id="v_cat" placeholder="負責項目/備註 (如飲水機、水電)" style="background:white;">
+                <div style="display:flex; gap:4px;">
+                    <button type="submit" id="v_submit_btn" class="btn-sm" style="background:#d97706;">＋儲存廠商</button>
+                    <button type="button" id="v_cancel_btn" class="btn-sm" style="background:#64748b; display:none;" onclick="cancelEditVendor()">取消</button>
+                </div>
             </div>
+
+            <!-- 動態聯絡人與電話列表 -->
+            <div id="v_contacts_container" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+            <button type="button" onclick="addContactRow()" style="margin-top:8px; background:#fef3c7; color:#b45309; border:1px dashed #f59e0b; padding:5px 10px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">
+                ➕ 新增一組聯絡人 / 電話
+            </button>
         </form>
+
 
 
         <!-- 快速搜尋框 -->
@@ -222,7 +231,7 @@
 
 <script src="/app.js?v=65"></script>
 
-    <script src="/app.js?v=65"></script>
+    <script src="/app.js?v=75"></script>
 </body>
 </html>
 

@@ -470,19 +470,50 @@ async function delOrder(id, orderNum) {
     }
 }
 // ==========================================
-// 修繕廠商電話簿功能
 // ==========================================
+// 修繕廠商電話簿功能（支援同廠商多組聯絡人與電話）
+// ==========================================
+function addContactRow(personVal, phoneVal) {
+    const container = document.getElementById('v_contacts_container');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'v-contact-row';
+    row.style.cssText = 'display:grid; grid-template-columns: 1fr 1.3fr auto; gap:8px; align-items:center;';
+    row.innerHTML = '<input type="text" class="vc-person" placeholder="聯絡人 (如: 山青)" value="' + (personVal || '') + '" style="background:white; padding:6px 8px; font-size:13px;">' +
+        '<input type="text" class="vc-phone" placeholder="電話 / 手機 (必填)" value="' + (phoneVal || '') + '" required style="background:white; padding:6px 8px; font-size:13px;">' +
+        '<button type="button" onclick="removeContactRow(this)" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:12px;">✕</button>';
+    container.appendChild(row);
+}
+
+function removeContactRow(btn) {
+    const container = document.getElementById('v_contacts_container');
+    if (container.children.length <= 1) {
+        alert('至少需保留一組聯絡人與電話！');
+        return;
+    }
+    btn.parentElement.remove();
+}
+
+function resetContactRows() {
+    const container = document.getElementById('v_contacts_container');
+    if (!container) return;
+    container.innerHTML = '';
+    addContactRow('', '');
+}
+
 function openVendorModal() {
     const modal = document.getElementById('vendorModal');
     if (modal) modal.style.display = 'flex';
     const searchBox = document.getElementById('vendor_search');
     if (searchBox) searchBox.value = '';
+    cancelEditVendor();
     loadVendors();
 }
 
 function closeVendorModal() {
     const modal = document.getElementById('vendorModal');
     if (modal) modal.style.display = 'none';
+    cancelEditVendor();
 }
 
 async function loadVendors() {
@@ -496,44 +527,50 @@ async function loadVendors() {
         return;
     }
 
-       vendors.forEach(function(v) {
+    vendors.forEach(function(v) {
         const tr = document.createElement('tr');
         tr.className = 'vendor-row';
 
-        // 1. 先將多組號碼拆成獨立可撥號的連結
-        const splitter = new RegExp('[/、,\\s]+');
-        const phoneLinks = String(v.phone || '').split(splitter).filter(Boolean).map(function(num) {
-            return '<a href="tel:' + num + '" style="color:#0284c7; font-weight:bold; text-decoration:none; display:inline-block; margin-right:6px;">📞 ' + num + '</a>';
-        }).join('<br>');
+        // 依換行符號拆解多組聯絡人與電話（相容舊資料）
+        const persons = String(v.contact_person || '').split('\n');
+        const phones = String(v.phone || '').split('\n');
+        const maxLen = Math.max(persons.length, phones.length);
 
-        // 2. 再組合成表格列 HTML
+        let personHtmlList = [];
+        let phoneHtmlList = [];
+
+        for (let i = 0; i < maxLen; i++) {
+            const pName = (persons[i] || '').trim() || '-';
+            const pNum = (phones[i] || '').trim();
+            if (!pNum && pName === '-') continue;
+
+            personHtmlList.push('<div style="padding:2px 0;">' + pName + '</div>');
+
+            // 單一聯絡人若有多支電話（用 / 或空格隔開）也能個別撥號
+            const splitter = new RegExp('[/、,\\s]+');
+            const subLinks = pNum.split(splitter).filter(Boolean).map(function(num) {
+                return '<a href="tel:' + num + '" style="color:#0284c7; font-weight:bold; text-decoration:none; margin-right:6px;">📞 ' + num + '</a>';
+            }).join(' ');
+            phoneHtmlList.push('<div style="padding:2px 0;">' + (subLinks || '-') + '</div>');
+        }
+
+        // 將資料暫存於按鈕 dataset，避免多行換行符號造成 onclick 語法錯誤
         tr.innerHTML = '<td><b>' + v.name + '</b></td>' +
-            '<td>' + (v.contact_person || '-') + '</td>' +
-            '<td>' + phoneLinks + '</td>' +
+            '<td>' + (personHtmlList.join('') || '-') + '</td>' +
+            '<td>' + (phoneHtmlList.join('') || '-') + '</td>' +
             '<td>' + (v.category || '-') + '</td>' +
             '<td>' +
-                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
-                '<button class="btn-sm" style="background:#dc2626;" onclick="delVendor(' + v.id + ', \'' + v.name + '\')">刪除</button>' +
+                '<button class="btn-sm edit-v-btn" style="background:#2563eb; margin-right:4px;">編輯</button>' +
+                '<button class="btn-sm del-v-btn" style="background:#dc2626;">刪除</button>' +
             '</td>';
 
-        tbody.appendChild(tr);
+        tr.querySelector('.edit-v-btn').onclick = function() {
+            editVendor(v.id, v.name, v.contact_person || '', v.phone || '', v.category || '');
+        };
+        tr.querySelector('.del-v-btn').onclick = function() {
+            delVendor(v.id, v.name);
+        };
 
-
-
-        tr.innerHTML = '<td><b>' + v.name + '</b></td>' +
-            '<td>' + (v.contact_person || '-') + '</td>' +
-            '<td>' + phoneLinks + '</td>' +
-            '<td>' + (v.category || '-') + '</td>' +
-            '<td>' +
-                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
-                '<button class="btn-sm" style="background:#dc2626;" onclick="delVendor(' + v.id + ', \'' + v.name + '\')">刪除</button>' +
-            '</td>';
-
-            '<td>' + (v.category || '-') + '</td>' +
-            '<td>' +
-                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
-                '<button class="btn-sm" style="background:#dc2626;" onclick="delVendor(' + v.id + ', \'' + v.name + '\')">刪除</button>' +
-            '</td>';
         tbody.appendChild(tr);
     });
 }
@@ -541,14 +578,27 @@ async function loadVendors() {
 document.getElementById('addVendorForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     const editId = document.getElementById('v_edit_id').value;
+
+    const rows = document.querySelectorAll('#v_contacts_container .v-contact-row');
+    let personArr = [];
+    let phoneArr = [];
+
+    rows.forEach(function(r) {
+        const p = r.querySelector('.vc-person').value.trim();
+        const ph = r.querySelector('.vc-phone').value.trim();
+        if (p || ph) {
+            personArr.push(p);
+            phoneArr.push(ph);
+        }
+    });
+
     const payload = {
         name: document.getElementById('v_name').value,
-        contact_person: document.getElementById('v_contact').value,
-        phone: document.getElementById('v_phone').value,
+        contact_person: personArr.join('\n'),
+        phone: phoneArr.join('\n'),
         category: document.getElementById('v_cat').value
     };
 
-    // 若有 editId 代表是「儲存修改 (PUT)」，否則為「新增廠商 (POST)」
     const url = editId ? ('/api/vendors/' + editId) : '/api/vendors';
     const method = editId ? 'PUT' : 'POST';
 
@@ -566,31 +616,38 @@ document.getElementById('addVendorForm').addEventListener('submit', async functi
     }
 });
 
-// 點擊「編輯」時，將資料一次帶入上方四個欄位
-function editVendor(id, name, contact, phone, cat) {
+function editVendor(id, name, contactStr, phoneStr, cat) {
     document.getElementById('v_edit_id').value = id;
     document.getElementById('v_name').value = name;
-    document.getElementById('v_contact').value = contact;
-    document.getElementById('v_phone').value = phone;
     document.getElementById('v_cat').value = cat;
 
+    const container = document.getElementById('v_contacts_container');
+    container.innerHTML = '';
+
+    const persons = String(contactStr || '').split('\n');
+    const phones = String(phoneStr || '').split('\n');
+    const maxLen = Math.max(persons.length, phones.length, 1);
+
+    for (let i = 0; i < maxLen; i++) {
+        addContactRow(persons[i] || '', phones[i] || '');
+    }
+
     const btn = document.getElementById('v_submit_btn');
-    btn.innerText = '儲存修改';
+    btn.innerText = '💾 儲存修改';
     btn.style.background = '#2563eb';
     document.getElementById('v_cancel_btn').style.display = 'inline-block';
     document.getElementById('v_name').focus();
 }
 
-// 取消編輯並還原為新增模式
 function cancelEditVendor() {
     document.getElementById('addVendorForm').reset();
     document.getElementById('v_edit_id').value = '';
+    resetContactRows();
     const btn = document.getElementById('v_submit_btn');
-    btn.innerText = '＋新增';
+    btn.innerText = '＋儲存廠商';
     btn.style.background = '#d97706';
     document.getElementById('v_cancel_btn').style.display = 'none';
 }
-
 
 async function delVendor(id, name) {
     if (!confirm('確定要刪除廠商【' + name + '】嗎？')) return;
@@ -606,3 +663,4 @@ function filterVendors(keyword) {
         row.style.display = text.includes(kw) ? '' : 'none';
     });
 }
+
