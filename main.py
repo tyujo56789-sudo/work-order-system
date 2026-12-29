@@ -1,6 +1,7 @@
 import io
 import os
 import shutil
+import base64
 from datetime import datetime, timezone
 from typing import Optional
 import openpyxl
@@ -8,9 +9,9 @@ from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import create_engine, func
+from sqlalchemy import create_engine, func, text
 from sqlalchemy.orm import sessionmaker, Session
-import base64
+
 import models
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test_work_order.db")
@@ -22,6 +23,15 @@ engine = create_engine(DATABASE_URL, connect_args=connect_args)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 models.Base.metadata.create_all(bind=engine)
+
+# 自動將雲端資料庫的舊照片欄位升級為不限長度的 TEXT 格式
+if not DATABASE_URL.startswith("sqlite"):
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE work_orders ALTER COLUMN before_photo_url TYPE TEXT;"))
+            conn.execute(text("ALTER TABLE work_orders ALTER COLUMN after_photo_url TYPE TEXT;"))
+    except Exception:
+        pass
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
