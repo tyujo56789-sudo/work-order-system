@@ -30,8 +30,6 @@ try:
         conn.execute(text("ALTER TABLE work_orders ADD COLUMN vendor_name VARCHAR(100);"))
 except Exception:
     pass
-conn.execute(text("ALTER TABLE vendors ALTER COLUMN contact_person TYPE TEXT;"))
-conn.execute(text("ALTER TABLE vendors ALTER COLUMN phone TYPE TEXT;"))
 
 # 自動安全升級雲端資料庫欄位（每條指令獨立執行，互不干擾）
 if not DATABASE_URL.startswith("sqlite"):
