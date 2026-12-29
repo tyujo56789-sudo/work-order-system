@@ -496,12 +496,39 @@ async function loadVendors() {
         return;
     }
 
-    vendors.forEach(function(v) {
+       vendors.forEach(function(v) {
         const tr = document.createElement('tr');
         tr.className = 'vendor-row';
+
+        // 1. 先將多組號碼拆成獨立可撥號的連結
+        const splitter = new RegExp('[/、,\\s]+');
+        const phoneLinks = String(v.phone || '').split(splitter).filter(Boolean).map(function(num) {
+            return '<a href="tel:' + num + '" style="color:#0284c7; font-weight:bold; text-decoration:none; display:inline-block; margin-right:6px;">📞 ' + num + '</a>';
+        }).join('<br>');
+
+        // 2. 再組合成表格列 HTML
         tr.innerHTML = '<td><b>' + v.name + '</b></td>' +
             '<td>' + (v.contact_person || '-') + '</td>' +
-            '<td><a href="tel:' + v.phone + '" style="color:#0284c7; font-weight:bold; text-decoration:none;">' + v.phone + '</a></td>' +
+            '<td>' + phoneLinks + '</td>' +
+            '<td>' + (v.category || '-') + '</td>' +
+            '<td>' +
+                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
+                '<button class="btn-sm" style="background:#dc2626;" onclick="delVendor(' + v.id + ', \'' + v.name + '\')">刪除</button>' +
+            '</td>';
+
+        tbody.appendChild(tr);
+
+
+
+        tr.innerHTML = '<td><b>' + v.name + '</b></td>' +
+            '<td>' + (v.contact_person || '-') + '</td>' +
+            '<td>' + phoneLinks + '</td>' +
+            '<td>' + (v.category || '-') + '</td>' +
+            '<td>' +
+                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
+                '<button class="btn-sm" style="background:#dc2626;" onclick="delVendor(' + v.id + ', \'' + v.name + '\')">刪除</button>' +
+            '</td>';
+
             '<td>' + (v.category || '-') + '</td>' +
             '<td>' +
                 '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
@@ -548,7 +575,7 @@ function editVendor(id, name, contact, phone, cat) {
     document.getElementById('v_cat').value = cat;
 
     const btn = document.getElementById('v_submit_btn');
-    btn.innerText = '💾 儲存修改';
+    btn.innerText = '儲存修改';
     btn.style.background = '#2563eb';
     document.getElementById('v_cancel_btn').style.display = 'inline-block';
     document.getElementById('v_name').focus();
