@@ -33,14 +33,22 @@ except Exception:
 conn.execute(text("ALTER TABLE vendors ALTER COLUMN contact_person TYPE TEXT;"))
 conn.execute(text("ALTER TABLE vendors ALTER COLUMN phone TYPE TEXT;"))
 
-# 自動將雲端資料庫的舊照片欄位升級為不限長度的 TEXT 格式
+# 自動安全升級雲端資料庫欄位（每條指令獨立執行，互不干擾）
 if not DATABASE_URL.startswith("sqlite"):
-    try:
-        with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE work_orders ALTER COLUMN before_photo_url TYPE TEXT;"))
-            conn.execute(text("ALTER TABLE work_orders ALTER COLUMN after_photo_url TYPE TEXT;"))
-    except Exception:
-        pass
+    alter_sqls = [
+        "ALTER TABLE work_orders ALTER COLUMN before_photo_url TYPE TEXT;",
+        "ALTER TABLE work_orders ALTER COLUMN after_photo_url TYPE TEXT;",
+        "ALTER TABLE work_orders ADD COLUMN vendor_name VARCHAR(100);",
+        "ALTER TABLE vendors ALTER COLUMN contact_person TYPE TEXT;",
+        "ALTER TABLE vendors ALTER COLUMN phone TYPE TEXT;"
+    ]
+    for sql in alter_sqls:
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(sql))
+        except Exception:
+            pass
+
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
