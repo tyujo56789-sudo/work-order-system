@@ -129,3 +129,11 @@ class WorkLog(Base):
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     work_order = relationship("WorkOrder", back_populates="logs")
+class Vendor(Base):
+    __tablename__ = "vendors"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)          # 廠商名稱
+    contact_person = Column(String(50))                 # 聯絡人
+    phone = Column(String(50), nullable=False)          # 聯絡電話
+    category = Column(String(50))                       # 負責項目/備註（如：空壓機、水電）

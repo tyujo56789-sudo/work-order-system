@@ -469,3 +469,102 @@ async function delOrder(id, orderNum) {
         alert('刪除失敗，請稍後再試');
     }
 }
+// ==========================================
+// 修繕廠商電話簿功能
+// ==========================================
+function openVendorModal() {
+    const modal = document.getElementById('vendorModal');
+    if (modal) modal.style.display = 'flex';
+    const searchBox = document.getElementById('vendor_search');
+    if (searchBox) searchBox.value = '';
+    loadVendors();
+}
+
+function closeVendorModal() {
+    const modal = document.getElementById('vendorModal');
+    if (modal) modal.style.display = 'none';
+}
+
+async function loadVendors() {
+    const res = await fetch('/api/vendors?t=' + new Date().getTime(), { cache: 'no-store' });
+    const vendors = await res.json();
+    const tbody = document.getElementById('vendorTbody');
+    tbody.innerHTML = '';
+
+    if (!vendors || vendors.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b; padding:16px;">目前尚無廠商資料，請從上方新增</td></tr>';
+        return;
+    }
+
+    vendors.forEach(function(v) {
+        const tr = document.createElement('tr');
+        tr.className = 'vendor-row';
+        tr.innerHTML = '<td><b>' + v.name + '</b></td>' +
+            '<td>' + (v.contact_person || '-') + '</td>' +
+            '<td><a href="tel:' + v.phone + '" style="color:#0284c7; font-weight:bold; text-decoration:none;">' + v.phone + '</a></td>' +
+            '<td>' + (v.category || '-') + '</td>' +
+            '<td>' +
+                '<button class="btn-sm" style="background:#2563eb; margin-right:4px;" onclick="editVendor(' + v.id + ', \'' + v.name + '\', \'' + (v.contact_person || '') + '\', \'' + v.phone + '\', \'' + (v.category || '') + '\')">編輯</button>' +
+                '<button class="btn-sm" style="background:#dc2626;" onclick="delVendor(' + v.id + ', \'' + v.name + '\')">刪除</button>' +
+            '</td>';
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById('addVendorForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const res = await fetch('/api/vendors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            name: document.getElementById('v_name').value,
+            contact_person: document.getElementById('v_contact').value,
+            phone: document.getElementById('v_phone').value,
+            category: document.getElementById('v_cat').value
+        })
+    });
+    if (res.ok) {
+        e.target.reset();
+        loadVendors();
+    } else {
+        alert('❌ 新增廠商失敗，請檢查輸入內容');
+    }
+});
+
+async function editVendor(id, name, contact, phone, cat) {
+    const newName = prompt('修改廠商名稱：', name);
+    if (!newName) return;
+    const newContact = prompt('修改聯絡人：', contact);
+    if (newContact === null) return;
+    const newPhone = prompt('修改聯絡電話：', phone);
+    if (!newPhone) return;
+    const newCat = prompt('修改負責項目/備註：', cat);
+    if (newCat === null) return;
+
+    const res = await fetch('/api/vendors/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            name: newName,
+            contact_person: newContact,
+            phone: newPhone,
+            category: newCat
+        })
+    });
+    if (res.ok) loadVendors();
+}
+
+async function delVendor(id, name) {
+    if (!confirm('確定要刪除廠商【' + name + '】嗎？')) return;
+    const res = await fetch('/api/vendors/' + id, { method: 'DELETE' });
+    if (res.ok) loadVendors();
+}
+
+function filterVendors(keyword) {
+    const kw = keyword.trim().toLowerCase();
+    const rows = document.querySelectorAll('#vendorTbody .vendor-row');
+    rows.forEach(function(row) {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(kw) ? '' : 'none';
+    });
+}

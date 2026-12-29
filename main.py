@@ -104,6 +104,11 @@ class WorkLogEnd(BaseModel):
     action_note: str
     mark_order_done: bool = False
     vendor_name: Optional[str] = "廠內自修"
+class VendorCreate(BaseModel):
+    name: str
+    contact_person: Optional[str] = ""
+    phone: str
+    category: Optional[str] = ""
 
 
 def generate_order_number(db: Session) -> str:
@@ -377,3 +382,44 @@ def delete_work_order(order_id: int, db: Session = Depends(get_db)):
     db.delete(order)
     db.commit()
     return {"message": "工單已刪除"}
+# ==========================================
+# 修繕廠商電話簿 API
+# ==========================================
+@app.get("/api/vendors")
+def list_vendors(db: Session = Depends(get_db)):
+    return db.query(models.Vendor).order_by(models.Vendor.id.desc()).all()
+
+@app.post("/api/vendors")
+def create_vendor(v_in: VendorCreate, db: Session = Depends(get_db)):
+    new_v = models.Vendor(
+        name=v_in.name.strip(),
+        contact_person=v_in.contact_person.strip() if v_in.contact_person else "",
+        phone=v_in.phone.strip(),
+        category=v_in.category.strip() if v_in.category else ""
+    )
+    db.add(new_v)
+    db.commit()
+    db.refresh(new_v)
+    return new_v
+
+@app.put("/api/vendors/{vendor_id}")
+def update_vendor(vendor_id: int, v_in: VendorCreate, db: Session = Depends(get_db)):
+    v = db.query(models.Vendor).filter(models.Vendor.id == vendor_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="找不到該廠商")
+    v.name = v_in.name.strip()
+    v.contact_person = v_in.contact_person.strip() if v_in.contact_person else ""
+    v.phone = v_in.phone.strip()
+    v.category = v_in.category.strip() if v_in.category else ""
+    db.commit()
+    db.refresh(v)
+    return v
+
+@app.delete("/api/vendors/{vendor_id}")
+def delete_vendor(vendor_id: int, db: Session = Depends(get_db)):
+    v = db.query(models.Vendor).filter(models.Vendor.id == vendor_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="找不到該廠商")
+    db.delete(v)
+    db.commit()
+    return {"message": "已刪除廠商"}
