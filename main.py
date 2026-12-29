@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import create_engine, func
 from sqlalchemy.orm import sessionmaker, Session
-
+import base64
 import models
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test_work_order.db")
@@ -95,16 +95,20 @@ def generate_order_number(db: Session) -> str:
     ).scalar()
     return f"{prefix}{str(count + 1).zfill(4)}"
 
+
 def save_uploaded_image(file: UploadFile, prefix: str) -> str:
     ext = os.path.splitext(file.filename)[1].lower()
     if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
-        raise HTTPException(status_code=400, detail="僅支援上傳 jpg, jpeg, png, webp, gif 圖片格式")
-    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    safe_filename = f"{prefix}_{timestamp}{ext}"
-    file_path = os.path.join(UPLOAD_DIR, safe_filename)
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    return f"/uploads/{safe_filename}"
+        raise HTTPException(
+            status_code=400,
+            detail="僅支援上傳 jpg, jpeg, png, webp, gif 圖片格式"
+        )
+
+    content_type = file.content_type or "image/jpeg"
+    file_bytes = file.file.read()
+    b64_str = base64.b64encode(file_bytes).decode("utf-8")
+    return f"data:{content_type};base64,{b64_str}"
+
 
 @app.get("/api/users")
 def list_users(db: Session = Depends(get_db)):

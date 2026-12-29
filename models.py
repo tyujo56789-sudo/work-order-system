@@ -74,9 +74,9 @@ class WorkOrder(Base):
     category = Column(String(100), nullable=False)  # 報修分類
     condition_status = Column(Text, nullable=False)  # 報修狀況
 
-    # 照片欄位
-    before_photo_url = Column(String(500))  # 報修前照片路徑
-    after_photo_url = Column(String(500))  # 完工後照片路徑
+    # 照片欄位（改為 Text 支援直接存入資料庫永久保存）
+    before_photo_url = Column(Text)  # 報修前照片
+    after_photo_url = Column(Text)  # 完工後照片
 
     assignee_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     priority = Column(
