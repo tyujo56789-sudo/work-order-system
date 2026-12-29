@@ -24,6 +24,13 @@ engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 models.Base.metadata.create_all(bind=engine)
 
+# 自動升級雲端與本地資料庫欄位
+try:
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE work_orders ADD COLUMN vendor_name VARCHAR(100);"))
+except Exception:
+    pass
+
 # 自動將雲端資料庫的舊照片欄位升級為不限長度的 TEXT 格式
 if not DATABASE_URL.startswith("sqlite"):
     try:
@@ -96,6 +103,8 @@ class WorkLogStart(BaseModel):
 class WorkLogEnd(BaseModel):
     action_note: str
     mark_order_done: bool = False
+    vendor_name: Optional[str] = "廠內自修"
+
 
 def generate_order_number(db: Session) -> str:
     today_str = datetime.now().strftime("%Y%m%d")
@@ -348,11 +357,7 @@ def end_work_log(log_id: int, end_in: WorkLogEnd, db: Session = Depends(get_db))
 
 
 @app.post("/api/orders/{order_id}/complete")
-def complete_order_directly(
-    order_id: int,
-    end_in: WorkLogEnd,
-    db: Session = Depends(get_db)
-):
+def complete_order_directly(order_id: int, end_in: WorkLogEnd, db: Session = Depends(get_db)):
     order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="找不到該工單")
@@ -360,8 +365,10 @@ def complete_order_directly(
     now = datetime.now(timezone.utc)
     order.status = models.OrderStatus.DONE
     order.completed_at = now
+    order.vendor_name = end_in.vendor_name.strip() if end_in.vendor_name else "廠內自修"
     db.commit()
     return {"message": "已成功標記為已完工！"}
+
 @app.delete("/api/orders/{order_id}")
 def delete_work_order(order_id: int, db: Session = Depends(get_db)):
     order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()

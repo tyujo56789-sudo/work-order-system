@@ -89,7 +89,9 @@ class WorkOrder(Base):
         default=OrderStatus.PENDING,
         nullable=False
     )
-    completed_at = Column(DateTime(timezone=True))
+    completed_at = Column(DateTime)  # 完工時間
+    vendor_name = Column(String(100))  # 負責修繕廠商
+
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(
         DateTime(timezone=True),
