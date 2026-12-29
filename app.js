@@ -242,11 +242,15 @@ function renderOrderCard(o) {
         completedHtml = '<div style="margin-top:6px; font-size:13px; color:#15803d; font-weight:bold;">✅ 完工時間：' + twTime + '</div>';
     }
 
+    const vendorHtml = o.vendor_name
+        ? '<div style="margin-top:4px; font-size:13px; color:#0369a1; font-weight:bold;">🔧 修繕廠商：' + o.vendor_name + '</div>'
+        : '';
+
     const doneBtn = (o.status !== 'DONE')
         ? '<button class="btn-sm" style="background:#e11d48;" onclick="endW(' + o.id + ')">⏹️ 結束/完工</button>'
         : '';
     const photoBtn = '<button class="btn-sm" style="background:#0284c7;" onclick="upAfter(' + o.id + ')">📷 上傳完工照</button>';
-    const delBtn = '<button class="btn-sm" style="background:#64748b;" onclick="delOrder(' + o.id + ', \'' + (o.order_number || '') + '\')"> 刪除</button>';
+    const delBtn = '<button class="btn-sm" style="background:#64748b;" onclick="delOrder(' + o.id + ', \'' + (o.order_number || '') + '\')">🗑️ 刪除</button>';
 
     return '<div class="card done-card-item">' +
         '<div class="card-top">' +
@@ -261,10 +265,12 @@ function renderOrderCard(o) {
         '</div>' +
         '<div style="font-size:13px;">⚠️ 狀況：' + (o.condition_status || '') + '</div>' +
         completedHtml +
+        vendorHtml +
         '<div class="photos">' + beforeHtml + afterHtml + '</div>' +
         '<div class="actions">' + doneBtn + photoBtn + delBtn + '</div>' +
     '</div>';
 }
+
 
 async function loadOrders() {
     const activeList = document.getElementById('orderList');
@@ -399,13 +405,22 @@ async function startW(id) {
 }
 
 async function endW(orderId) {
+    const vendor = prompt('請輸入負責修繕的廠商名稱（若無外包請填「廠內自修」）：', '廠內自修');
+    if (vendor === null) return; // 按取消則中斷
+    if (!vendor.trim()) {
+        alert('⚠️ 請務必填寫修繕廠商名稱！');
+        return;
+    }
+
     const n = prompt('請輸入處理說明（確認後即完成結案）：', '已完成修繕');
-    if (!n) return;
+    if (n === null) return;
+
     const res = await fetch('/api/orders/' + orderId + '/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            action_note: n,
+            vendor_name: vendor.trim(),
+            action_note: n || '已完成修繕',
             mark_order_done: true
         })
     });
@@ -417,6 +432,7 @@ async function endW(orderId) {
         alert('❌ ' + (d.detail || '操作失敗'));
     }
 }
+
 
 
 function upAfter(id) {
