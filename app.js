@@ -513,46 +513,57 @@ async function loadVendors() {
 
 document.getElementById('addVendorForm').addEventListener('submit', async function(e) {
     e.preventDefault();
-    const res = await fetch('/api/vendors', {
-        method: 'POST',
+    const editId = document.getElementById('v_edit_id').value;
+    const payload = {
+        name: document.getElementById('v_name').value,
+        contact_person: document.getElementById('v_contact').value,
+        phone: document.getElementById('v_phone').value,
+        category: document.getElementById('v_cat').value
+    };
+
+    // 若有 editId 代表是「儲存修改 (PUT)」，否則為「新增廠商 (POST)」
+    const url = editId ? ('/api/vendors/' + editId) : '/api/vendors';
+    const method = editId ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+        method: method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            name: document.getElementById('v_name').value,
-            contact_person: document.getElementById('v_contact').value,
-            phone: document.getElementById('v_phone').value,
-            category: document.getElementById('v_cat').value
-        })
+        body: JSON.stringify(payload)
     });
+
     if (res.ok) {
-        e.target.reset();
+        cancelEditVendor();
         loadVendors();
     } else {
-        alert('❌ 新增廠商失敗，請檢查輸入內容');
+        alert('❌ 儲存廠商資料失敗，請檢查輸入內容');
     }
 });
 
-async function editVendor(id, name, contact, phone, cat) {
-    const newName = prompt('修改廠商名稱：', name);
-    if (!newName) return;
-    const newContact = prompt('修改聯絡人：', contact);
-    if (newContact === null) return;
-    const newPhone = prompt('修改聯絡電話：', phone);
-    if (!newPhone) return;
-    const newCat = prompt('修改負責項目/備註：', cat);
-    if (newCat === null) return;
+// 點擊「編輯」時，將資料一次帶入上方四個欄位
+function editVendor(id, name, contact, phone, cat) {
+    document.getElementById('v_edit_id').value = id;
+    document.getElementById('v_name').value = name;
+    document.getElementById('v_contact').value = contact;
+    document.getElementById('v_phone').value = phone;
+    document.getElementById('v_cat').value = cat;
 
-    const res = await fetch('/api/vendors/' + id, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            name: newName,
-            contact_person: newContact,
-            phone: newPhone,
-            category: newCat
-        })
-    });
-    if (res.ok) loadVendors();
+    const btn = document.getElementById('v_submit_btn');
+    btn.innerText = '💾 儲存修改';
+    btn.style.background = '#2563eb';
+    document.getElementById('v_cancel_btn').style.display = 'inline-block';
+    document.getElementById('v_name').focus();
 }
+
+// 取消編輯並還原為新增模式
+function cancelEditVendor() {
+    document.getElementById('addVendorForm').reset();
+    document.getElementById('v_edit_id').value = '';
+    const btn = document.getElementById('v_submit_btn');
+    btn.innerText = '＋新增';
+    btn.style.background = '#d97706';
+    document.getElementById('v_cancel_btn').style.display = 'none';
+}
+
 
 async function delVendor(id, name) {
     if (!confirm('確定要刪除廠商【' + name + '】嗎？')) return;
