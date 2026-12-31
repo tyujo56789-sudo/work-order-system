@@ -222,8 +222,9 @@ document.getElementById('emp_code').addEventListener('blur', async function() {
 
 // 產生單張工單卡片 HTML 的共用函式
 function renderOrderCard(o) {
-    const beforeHtml = o.before_photo_url ? '<div><div style="font-size:11px; color:#64748b;">報修前：</div><a href="' + o.before_photo_url + '" target="_blank"><img src="' + o.before_photo_url + '" alt="報修前照片"></a></div>' : '';
-    const afterHtml = o.after_photo_url ? '<div><div style="font-size:11px; color:#15803d;">完工後：</div><a href="' + o.after_photo_url + '" target="_blank"><img src="' + o.after_photo_url + '" alt="完工後照片"></a></div>' : '';
+    const beforeHtml = o.before_photo_url ? '<div><div style="font-size:11px; color:#64748b;">報修前：</div><img src="' + o.before_photo_url + '" alt="報修前照片" style="cursor:pointer;" onclick="openImgModal(this.src)"></div>' : '';
+    const afterHtml = o.after_photo_url ? '<div><div style="font-size:11px; color:#15803d;">完工後：</div><img src="' + o.after_photo_url + '" alt="完工後照片" style="cursor:pointer;" onclick="openImgModal(this.src)"></div>' : '';
+
 
     let completedHtml = '';
     if (o.completed_at) {
@@ -632,7 +633,7 @@ function editVendor(id, name, contactStr, phoneStr, cat) {
     }
 
     const btn = document.getElementById('v_submit_btn');
-    btn.innerText = '💾 儲存修改';
+    btn.innerText = '儲存修改';
     btn.style.background = '#2563eb';
     document.getElementById('v_cancel_btn').style.display = 'inline-block';
     document.getElementById('v_name').focus();
@@ -661,5 +662,19 @@ function filterVendors(keyword) {
         const text = row.innerText.toLowerCase();
         row.style.display = text.includes(kw) ? '' : 'none';
     });
+}
+// 圖片放大燈箱開關
+function openImgModal(imgSrc) {
+    const modal = document.getElementById('imgModal');
+    const preview = document.getElementById('imgModalPreview');
+    if (modal && preview) {
+        preview.src = imgSrc;
+        modal.style.display = 'flex';
+    }
+}
+
+function closeImgModal() {
+    const modal = document.getElementById('imgModal');
+    if (modal) modal.style.display = 'none';
 }
 

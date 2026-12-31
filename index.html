@@ -230,6 +230,15 @@
 </div>
 
 <script src="/app.js?v=65"></script>
+    <!-- 圖片放大預覽燈箱 -->
+    <div class="modal" id="imgModal" onclick="closeImgModal()" style="z-index: 999;">
+        <div style="position:relative; max-width:92vw; max-height:92vh; display:flex; flex-direction:column; align-items:center;" onclick="event.stopPropagation()">
+            <button onclick="closeImgModal()" style="align-self:flex-end; margin-bottom:8px; background:white; color:#1e293b; border:none; padding:6px 14px; border-radius:20px; font-weight:bold; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.3);">✕ 關閉預覽</button>
+            <img id="imgModalPreview" src="" alt="放大預覽" style="max-width:90vw; max-height:82vh; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.5); background:white;">
+        </div>
+    </div>
+
+    <script src="/app.js?v=80"></script>
 
     <script src="/app.js?v=75"></script>
 </body>
