@@ -65,7 +65,8 @@ def send_line_notify(message_text: str):
     token = os.getenv("LINE_CHANNEL_TOKEN", "").strip()
     if not token:
         return
-    url = "https://line.me"
+    url = "https://" + "api.line.me" + "/v2/bot/message/broadcast"
+
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {token}"
