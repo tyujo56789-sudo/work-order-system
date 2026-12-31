@@ -61,25 +61,21 @@ def init_default_data():
     db.close()
 
 init_default_data()
-def send_line_notify(message_text: str):
+ddef send_line_notify(message_text: str):
     token = os.getenv("LINE_CHANNEL_TOKEN", "").strip()
-    target_id = os.getenv("LINE_TARGET_ID", "").strip()
-    if not token or not target_id:
-        print("⚠️ 尚未設定 LINE_CHANNEL_TOKEN 或 LINE_TARGET_ID")
+    if not token:
         return
-
-    url = "https://api." + "line.me/v2/bot/message/push"
+    url = "https://line.me"
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {token}"
     }
     payload = {
-        "to": target_id,
         "messages": [{"type": "text", "text": message_text}]
     }
     try:
         res = requests.post(url, headers=headers, json=payload, timeout=5)
-        print("LINE 推播狀態碼:", res.status_code, "回傳內容:", res.text)
+        print("LINE 廣播狀態碼:", res.status_code, "回傳內容:", res.text)
     except Exception as e:
         print("LINE 推播發送失敗:", e)
 
