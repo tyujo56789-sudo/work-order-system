@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import create_engine, func, text
 from sqlalchemy.orm import sessionmaker, Session
-
+import requests
 import models
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test_work_order.db")
@@ -61,6 +61,24 @@ def init_default_data():
     db.close()
 
 init_default_data()
+def send_line_notify(message_text: str):
+    token = os.getenv("LINE_CHANNEL_TOKEN", "").strip()
+    target_id = os.getenv("LINE_TARGET_ID", "").strip()
+    if not token or not target_id:
+        return
+    url = "https://line.me"
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {token}"
+    }
+    payload = {
+        "to": target_id,
+        "messages": [{"type": "text", "text": message_text}]
+    }
+    try:
+        requests.post(url, headers=headers, json=payload, timeout=5)
+    except Exception as e:
+        print("LINE 推播發送失敗:", e)
 
 app = FastAPI(title="總務報工系統 API", version="3.0.0")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
@@ -290,6 +308,18 @@ def create_work_order(order_in: OrderCreate, db: Session = Depends(get_db)):
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
+    msg = (
+        f"🚨【新報修通知】\n"
+        f"單號：{new_order.order_number}\n"
+        f"廠域：{new_order.site_area}\n"
+        f"分類：{new_order.category}\n"
+        f"設備：{new_order.machine_name}\n"
+        f"申請人：{new_order.requester_name} ({new_order.department})\n"
+        f"狀況：{new_order.condition_status}\n"
+        f"👉 請至報修系統查看並安排修繕"
+    )
+    send_line_notify(msg)
+
     return new_order
 
 @app.post("/api/orders/{order_id}/upload-before")
