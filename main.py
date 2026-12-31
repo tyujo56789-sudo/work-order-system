@@ -65,10 +65,10 @@ def send_line_notify(message_text: str):
     token = os.getenv("LINE_CHANNEL_TOKEN", "").strip()
     target_id = os.getenv("LINE_TARGET_ID", "").strip()
     if not token or not target_id:
+        print("⚠️ 尚未設定 LINE_CHANNEL_TOKEN 或 LINE_TARGET_ID")
         return
+
     url = "https://api." + "line.me/v2/bot/message/push"
-
-
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {token}"
@@ -78,9 +78,11 @@ def send_line_notify(message_text: str):
         "messages": [{"type": "text", "text": message_text}]
     }
     try:
-        requests.post(url, headers=headers, json=payload, timeout=5)
+        res = requests.post(url, headers=headers, json=payload, timeout=5)
+        print("LINE 推播狀態碼:", res.status_code, "回傳內容:", res.text)
     except Exception as e:
         print("LINE 推播發送失敗:", e)
+
 
 app = FastAPI(title="總務報工系統 API", version="3.0.0")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
