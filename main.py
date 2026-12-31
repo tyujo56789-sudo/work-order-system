@@ -309,6 +309,7 @@ def create_work_order(order_in: OrderCreate, db: Session = Depends(get_db)):
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
+    site_url = "https://work-order-system-zx9w" + ".onrender.com"
     msg = (
         f"🚨【新報修通知】\n"
         f"單號：{new_order.order_number}\n"
@@ -317,10 +318,11 @@ def create_work_order(order_in: OrderCreate, db: Session = Depends(get_db)):
         f"設備：{new_order.machine_name}\n"
         f"申請人：{new_order.requester_name} ({new_order.department})\n"
         f"狀況：{new_order.condition_status}\n"
-        f"👉 請至報修系統查看並安排修繕"
+        f"👉 點此開啟報工系統：\n"
+        f"{site_url}"
     )
     send_line_notify(msg)
-    return new_order
+
 
 @app.post("/api/orders/{order_id}/upload-before")
 def upload_before_photo(order_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
