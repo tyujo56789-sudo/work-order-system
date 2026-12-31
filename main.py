@@ -61,7 +61,7 @@ def init_default_data():
     db.close()
 
 init_default_data()
-ddef send_line_notify(message_text: str):
+def send_line_notify(message_text: str):
     token = os.getenv("LINE_CHANNEL_TOKEN", "").strip()
     if not token:
         return
