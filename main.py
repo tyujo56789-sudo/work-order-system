@@ -66,7 +66,8 @@ def send_line_notify(message_text: str):
     target_id = os.getenv("LINE_TARGET_ID", "").strip()
     if not token or not target_id:
         return
-    url = "https://line.me" + "/v2/bot/message/push"
+    url = "https://api." + "line.me/v2/bot/message/push"
+
 
     headers = {
         "Content-Type": "application/json",
@@ -320,8 +321,6 @@ def create_work_order(order_in: OrderCreate, db: Session = Depends(get_db)):
         f"👉 請至報修系統查看並安排修繕"
     )
     send_line_notify(msg)
-
-    def send_line_notify
     return new_order
 
 @app.post("/api/orders/{order_id}/upload-before")
